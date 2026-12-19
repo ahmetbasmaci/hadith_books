@@ -105,6 +105,7 @@ class AppSearchDelegate extends SearchDelegate {
         BlocProvider.value(value: _favoriteCubit),
         BlocProvider.value(value: _hadithViewCubit),
         BlocProvider.value(value: _searchCubit),
+        BlocProvider.value(value: InjectionManager.instance.sharhCubit),
       ],
       child: Container(
         color: context.themeColors.background,

@@ -31,6 +31,7 @@ class InjectionManager {
   OnBoardCubit get onBoardCubit => _sl<OnBoardCubit>();
   SplashCubit get splashCubit => _sl<SplashCubit>();
   SearchCubit get searchCubit => _sl<SearchCubit>();
+  SharhCubit get sharhCubit => _sl<SharhCubit>();
 
   late final AppInitializationCubit appInitializationCubit;
   final _sl = GetIt.instance;
@@ -45,6 +46,7 @@ class InjectionManager {
     await _initChangeHadithFontStyleCubit();
     await _initExpandAllOptionCubit();
     await _initSearch();
+    await _initSharh();
     await _initHadith();
     await _initSettings();
     await _initFavoriteButton();
@@ -218,6 +220,13 @@ class InjectionManager {
 
     //!Cubit
     _sl.registerFactory(() => SearchCubit(_sl(), _sl()));
+  }
+
+  Future _initSharh() async {
+    _sl.registerLazySingleton<ISharhDatabaseManager>(() => SharhDatabaseManager());
+    _sl.registerLazySingleton<ISharhDataSource>(() => SharhDataSource(_sl()));
+    _sl.registerLazySingleton<ISharhRepository>(() => SharhRepository(_sl()));
+    _sl.registerLazySingleton<SharhCubit>(() => SharhCubit(_sl()));
   }
 
   Future _initAppInitialization() async {

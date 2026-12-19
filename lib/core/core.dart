@@ -1,3 +1,4 @@
+export 'config/sharh_config.dart';
 export 'database/database_manager.dart';
 export 'database/database_query_helper.dart';
 export 'database/i_database_manager.dart';

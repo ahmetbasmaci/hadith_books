@@ -19,6 +19,7 @@ enum AppRoutes {
   appDeveloperPage("/appDeveloperPage"),
   autherPage("/autherPage"),
   searchedHadithViewPage("/searchedHadithViewPage"),
+  sharhManagerPage("/sharhManagerPage"),
   ;
 
   const AppRoutes(this.path);
@@ -131,6 +132,15 @@ GoRouter appRouter = GoRouter(
             searchText: searchText,
             highlightTerms: highlightTerms,
           ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.sharhManagerPage.path,
+      name: AppRoutes.sharhManagerPage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: const SharhManagerPage(),
         );
       },
     ),

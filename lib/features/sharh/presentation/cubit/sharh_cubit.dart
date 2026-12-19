@@ -1,0 +1,115 @@
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../../../core/config/sharh_config.dart';
+import '../../domain/entities/sharh_entities.dart';
+import '../../domain/repositories/i_sharh_repository.dart';
+
+part 'sharh_state.dart';
+
+class SharhCubit extends Cubit<SharhState> {
+  final ISharhRepository _repository;
+
+  SharhCubit(this._repository) : super(const SharhState());
+
+  Future<void> loadDownloadedPackages() async {
+    emit(state.copyWith(isLoading: true, clearError: true));
+    final result = await _repository.getDownloadedPackages();
+    if (isClosed) return;
+
+    result.fold(
+      (failure) => emit(state.copyWith(isLoading: false, errorMessage: failure.message)),
+      (packages) => emit(state.copyWith(isLoading: false, downloadedPackages: packages)),
+    );
+  }
+
+  Future<HadithSharhResult?> getHadithSharh(int bookId, int hadithId) async {
+    final result = await _repository.getHadithSharh(bookId, hadithId);
+    return result.fold((_) => null, (value) => value);
+  }
+
+  Future<bool> downloadSharh(SharhBookConfig config) async {
+    if (state.isDownloading(config.bookId)) return false;
+
+    final updatedActive = Map<int, SharhDownloadStatus>.from(state.activeDownloads)
+      ..[config.bookId] = const SharhDownloadStatus(progress: 0.0);
+    emit(state.copyWith(activeDownloads: updatedActive, clearError: true));
+
+    DateTime lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
+
+    final result = await _repository.downloadAndInstallSharh(
+      config,
+      onProgress: (progress, isIndexing) {
+        if (isClosed) return;
+        final now = DateTime.now();
+        if (!isIndexing && progress < 0.99 && now.difference(lastEmit).inMilliseconds < 120) {
+          return;
+        }
+        lastEmit = now;
+        final nextActive = Map<int, SharhDownloadStatus>.from(state.activeDownloads)
+          ..[config.bookId] = SharhDownloadStatus(progress: progress, isIndexing: isIndexing);
+        emit(state.copyWith(activeDownloads: nextActive));
+      },
+    );
+
+    if (isClosed) return false;
+
+    final cleanedActive = Map<int, SharhDownloadStatus>.from(state.activeDownloads)..remove(config.bookId);
+
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(activeDownloads: cleanedActive, errorMessage: failure.message));
+        return false;
+      },
+      (pkg) {
+        final nextDownloaded = Map<int, DownloadedSharhPackage>.from(state.downloadedPackages)
+          ..[config.bookId] = pkg;
+        emit(state.copyWith(activeDownloads: cleanedActive, downloadedPackages: nextDownloaded));
+        return true;
+      },
+    );
+  }
+
+  Future<bool> deleteSharh(int bookId) async {
+    if (state.isDeleting(bookId) || state.isDownloading(bookId)) return false;
+
+    final nextDeleting = Set<int>.from(state.deletingBookIds)..add(bookId);
+    emit(state.copyWith(deletingBookIds: nextDeleting, clearError: true));
+
+    final result = await _repository.deleteSharh(bookId);
+    if (isClosed) return false;
+
+    final cleanedDeleting = Set<int>.from(state.deletingBookIds)..remove(bookId);
+
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(deletingBookIds: cleanedDeleting, errorMessage: failure.message));
+        return false;
+      },
+      (_) {
+        final nextDownloaded = Map<int, DownloadedSharhPackage>.from(state.downloadedPackages)..remove(bookId);
+        emit(state.copyWith(deletingBookIds: cleanedDeleting, downloadedPackages: nextDownloaded));
+        return true;
+      },
+    );
+  }
+
+  Future<bool> deleteAllSharhs() async {
+    if (state.activeDownloads.isNotEmpty) return false;
+
+    emit(state.copyWith(isLoading: true, clearError: true));
+    final result = await _repository.deleteAllSharhs();
+    if (isClosed) return false;
+
+    return result.fold(
+      (failure) {
+        emit(state.copyWith(isLoading: false, errorMessage: failure.message));
+        return false;
+      },
+      (_) {
+        emit(state.copyWith(isLoading: false, downloadedPackages: const {}));
+        return true;
+      },
+    );
+  }
+}

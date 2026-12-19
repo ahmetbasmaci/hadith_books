@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
+import '../../../../src/app_router.dart';
 import '../../../features.dart';
 
 class HomePageAppbarListTile extends StatelessWidget {
@@ -55,6 +56,12 @@ class HomePageAppbarListTile extends StatelessWidget {
     }
     return [
       context.read<HomePageScreensCubit>().getSelectedScreenModel.appBarTrailing ?? const SizedBox.shrink(),
+      IconButton(
+        tooltip: context.isArabicLang ? 'مكتبة كتب الشروح' : 'Hadith Commentaries',
+        icon: const Icon(Icons.auto_stories_rounded),
+        color: context.themeColors.primary,
+        onPressed: () => NavigatorHelper.pushNamed(AppRoutes.sharhManagerPage),
+      ),
       BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
         builder: (context, state) {
           return HadithHomeSearchIcon(
