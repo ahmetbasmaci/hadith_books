@@ -155,6 +155,7 @@ export 'sharh/domain/entities/sharh_entities.dart';
 export 'sharh/domain/repositories/i_sharh_repository.dart';
 export 'sharh/presentation/cubit/sharh_cubit.dart';
 export 'sharh/presentation/pages/sharh_manager_page.dart';
+export 'sharh/presentation/widgets/inline_hadith_sharh_section.dart';
 export 'sharh/presentation/widgets/sharh_action_button.dart';
 export 'sharh/presentation/widgets/sharh_bottom_sheet.dart';
 export 'splash/presentation/cubit/splash_cubit.dart';

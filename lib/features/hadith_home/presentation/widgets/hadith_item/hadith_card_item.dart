@@ -160,6 +160,13 @@ class HadithCardItem extends StatelessWidget {
           ),
           _buildAuthor(context),
           _buildHadithContent(),
+          if (!isTempData && SharhConfig.hasSharhForBook(hadith.bookId))
+            InlineHadithSharhSection(
+              key: ValueKey('sharh_${hadith.bookId}_${hadith.id}'),
+              bookId: hadith.bookId,
+              hadithId: hadith.id,
+              isFullPage: isPageView || isSearchedItemView,
+            ),
           if (isPageView) SizedBox(height: AppSizes.xxLargeSpace),
         ],
       ],
@@ -257,10 +264,6 @@ class HadithCardItem extends StatelessWidget {
       children: [
         if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
         const Spacer(),
-        if (!isTempData && SharhConfig.hasSharhForBook(hadith.bookId)) ...[
-          SharhActionButton(bookId: hadith.bookId, hadithId: hadith.id),
-          HorizontalSpace.small(),
-        ],
         FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
         HorizontalSpace.small(),
         CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
