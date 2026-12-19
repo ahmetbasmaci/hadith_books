@@ -96,7 +96,7 @@ class InjectionManager {
 
   Future _initHadith() async {
     //!DataSource
-    _sl.registerLazySingleton<IHadithBookDataSource>(() => HadithBookDataSource(_sl(), _sl()));
+    _sl.registerLazySingleton<IHadithBookDataSource>(() => HadithBookDataSource(_sl(), _sl(), _sl()));
 
     //!Repository
     _sl.registerLazySingleton<IHadithBookRepository>(() => HadithBookRepository(_sl()));

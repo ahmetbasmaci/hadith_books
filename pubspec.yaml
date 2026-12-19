@@ -43,7 +43,7 @@ dependencies:
   toastification: ^2.3.0
   tutorial_coach_mark: ^1.2.12
   url_launcher: ^6.3.0
-  workmanager: ^0.5.2
+  workmanager: ^0.10.10
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -55,7 +55,6 @@ flutter:
   generate: true
   assets:
     - assets/database/
-    - assets/database/books/
     - assets/images/
     - assets/images/books/
     - assets/animations/

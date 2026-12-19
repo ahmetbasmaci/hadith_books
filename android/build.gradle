@@ -13,6 +13,18 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
+gradle.projectsEvaluated {
+    subprojects { p ->
+        p.tasks.matching { it.class.name.contains("KotlinCompile") }.configureEach { task ->
+            try {
+                if (task.kotlinOptions.languageVersion == "1.4") {
+                    task.kotlinOptions.languageVersion = "1.8"
+                }
+            } catch (ignored) {}
+        }
+    }
+}
+
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
 }

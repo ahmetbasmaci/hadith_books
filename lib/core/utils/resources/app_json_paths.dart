@@ -28,7 +28,7 @@ class AppJsonPaths {
   static const String bulughAlmaramPath = '${_baseBookPath}bulugh_almaram$_compressedJsonExtention';
   static const String searchDatabaseAsset = '${_basePath}hadith_search.db.gz';
   static const String searchDatabaseFileName = 'hadith_search.db';
-  static const int searchDatabaseSchemaVersion = 1;
+  static const int searchDatabaseSchemaVersion = 2;
 
   //static const String imamsTarjamaPath = '${_basePath}imams_tarjama$_jsonExtention';
   static const String authers = '${_basePath}authers$_jsonExtention';
