@@ -8,26 +8,40 @@ import '../../../features.dart';
 class HomePageAppbarListTile extends StatelessWidget {
   const HomePageAppbarListTile({super.key, required this.showBackIcon});
   final bool showBackIcon;
+
   @override
   Widget build(BuildContext context) {
+    final screenPadding = AppSizes.screenPadding;
     return SizedBox(
-      height: AppSizes.appbarH(context),
+      height: AppSizes.appbarH(context).clamp(56.0, 72.0),
       width: context.width,
       child: Row(
         children: [
-          HorizontalSpace.customize(space: AppSizes.screenPadding),
+          if (showBackIcon) ...[
+            SizedBox(width: AppSizes.xsmallSpace),
+            const AppBackBtn(),
+            SizedBox(width: AppSizes.xsmallSpace),
+          ] else
+            SizedBox(width: screenPadding),
           AnimatedEffectButton(
             color: context.themeColors.primary,
             onPressed: () {
-              var title = '${AppStrings.of(context).aboutAppDiscreption}\n${AppConstants.appLink}';
+              final title = '${AppStrings.of(context).aboutAppDiscreption}\n${AppConstants.appLink}';
               Share.share(title);
             },
-            child: Image.asset(AppImages.appLogo, width: AppSizes.icon),
+            child: Image.asset(AppImages.appLogo, width: AppSizes.icon + 4, height: AppSizes.icon + 4),
           ),
-          HorizontalSpace.xLarge(),
-          Text(AppStrings.of(context).appDiscreption, style: AppStyles.normal.bold),
-          Spacer(),
+          HorizontalSpace.medium(),
+          Expanded(
+            child: Text(
+              AppStrings.of(context).appDiscreption,
+              style: AppStyles.normal.bold,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           ..._trailing(context),
+          SizedBox(width: AppSizes.xsmallSpace),
         ],
       ),
     );
@@ -36,13 +50,11 @@ class HomePageAppbarListTile extends StatelessWidget {
   List<Widget> _trailing(BuildContext context) {
     if (showBackIcon) {
       return [
-        HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
-        //HorizontalSpace.xLarge(),
-        AppBackBtn(),
+        const HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
       ];
     }
     return [
-      context.read<HomePageScreensCubit>().getSelectedScreenModel.appBarTrailing ?? SizedBox(),
+      context.read<HomePageScreensCubit>().getSelectedScreenModel.appBarTrailing ?? const SizedBox.shrink(),
       BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
         builder: (context, state) {
           return HadithHomeSearchIcon(

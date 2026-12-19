@@ -9,8 +9,20 @@ import '../config/local/l10n.dart';
 import '../features/features.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-class HadithBooksApp extends StatelessWidget {
+class HadithBooksApp extends StatefulWidget {
   const HadithBooksApp({super.key});
+
+  @override
+  State<HadithBooksApp> createState() => _HadithBooksAppState();
+}
+
+class _HadithBooksAppState extends State<HadithBooksApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Initialize authors & SQLite search DB asynchronously without a blocking splash screen
+    InjectionManager.instance.appInitializationCubit.initializeApp();
+  }
 
   @override
   Widget build(BuildContext context) {
