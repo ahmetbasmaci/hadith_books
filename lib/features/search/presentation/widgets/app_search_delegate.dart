@@ -9,7 +9,7 @@ import '../../../features.dart';
 class AppSearchDelegate extends SearchDelegate {
   AppSearchDelegate({required this.child});
 
-  final Widget Function(String query) child;
+  final Widget Function(String query, ValueChanged<String> onPickQuery) child;
 
   late final FavoriteCubit _favoriteCubit = InjectionManager.instance.favoriteCubit;
   late final HadithViewCubit _hadithViewCubit = InjectionManager.instance.hadithViewCubit;
@@ -27,9 +27,10 @@ class AppSearchDelegate extends SearchDelegate {
       iconTheme: IconThemeData(color: colors.primary, size: AppSizes.icon),
       appBarTheme: AppBarTheme(
         elevation: 0,
-        backgroundColor: colors.background,
+        scrolledUnderElevation: 1,
+        backgroundColor: colors.surface,
         iconTheme: IconThemeData(color: colors.secondary, size: AppSizes.icon),
-        titleTextStyle: AppStyles.titleMeduim.copyWith(color: colors.onBackground),
+        titleTextStyle: AppStyles.titleSmall.copyWith(color: colors.onBackground),
         toolbarTextStyle: AppStyles.normal.copyWith(color: colors.onBackground),
       ),
       textTheme: theme.textTheme.apply(
@@ -38,20 +39,17 @@ class AppSearchDelegate extends SearchDelegate {
       ),
       textSelectionTheme: TextSelectionThemeData(cursorColor: colors.primary),
       inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: Colors.transparent,
+        filled: false,
         hintStyle: AppStyles.normal.copyWith(color: colors.natural),
-        focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: colors.primary, width: 1.5),
-        ),
-        enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: colors.natural.withOpacity(0.4)),
-        ),
+        border: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        enabledBorder: InputBorder.none,
       ),
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
-          iconSize: WidgetStateProperty.all<double>(AppSizes.icon),
+          iconSize: WidgetStateProperty.all<double>(AppSizes.smallIcon),
           foregroundColor: WidgetStateProperty.all<Color>(colors.secondary),
+          minimumSize: WidgetStateProperty.all<Size>(const Size(44, 44)),
         ),
       ),
     );
@@ -70,7 +68,7 @@ class AppSearchDelegate extends SearchDelegate {
         if (query.isNotEmpty)
           IconButton(
             tooltip: AppStrings.of(context).close,
-            icon: AppIcons.close,
+            icon: const Icon(Icons.close_rounded),
             onPressed: () {
               query = '';
               showSuggestions(context);
@@ -78,11 +76,12 @@ class AppSearchDelegate extends SearchDelegate {
           ),
         IconButton(
           tooltip: AppStrings.of(context).search,
-          icon: AppIcons.search,
-          color: context.themeColors.secondary,
+          icon: const Icon(Icons.search_rounded),
+          color: context.themeColors.primary,
           onPressed: () => showResults(context),
         ),
         const HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
+        SizedBox(width: AppSizes.xsmallSpace),
       ];
 
   @override
@@ -108,8 +107,11 @@ class AppSearchDelegate extends SearchDelegate {
         BlocProvider.value(value: _searchCubit),
       ],
       child: Container(
-        color: context.theme.scaffoldBackgroundColor,
-        child: child(query),
+        color: context.themeColors.background,
+        child: child(query, (selectedQuery) {
+          query = selectedQuery;
+          showResults(context);
+        }),
       ),
     );
   }

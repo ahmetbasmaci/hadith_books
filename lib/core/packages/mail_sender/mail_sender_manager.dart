@@ -3,31 +3,42 @@ import 'package:hadith_books/core/core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 abstract class IMailSenderManager {
-  Future<bool> sendEmail(String email, String message);
+  Future<bool> sendEmail(String senderName, String message, {String? subject});
 }
 
 class MailSenderManager implements IMailSenderManager {
-  /// Sends an email using the `flutter_email_sender` package.
-  ///
-  /// This method creates an `Email` object with the provided parameters and sends it using the `FlutterEmailSender.send()` method.
-  ///
-  /// Parameters:
-  /// - `email`: The email address to send the email to.
-  /// - `message`: The message body of the email.
-  ///
-  /// Returns:
-  /// - `true` if the email was sent successfully, `false` otherwise.
   @override
-  Future<bool> sendEmail(String email, String message) async {
+  Future<bool> sendEmail(String senderName, String message, {String? subject}) async {
     try {
-      email = AppConstants.developerEmail;
-      message = AppStrings.of(AppConstants.context).emailMessage;
-      String title = AppStrings.of(AppConstants.context).emailTitle;
+      final isArabic = AppConstants.context.isArabicLang;
+      final trimmedName = senderName.trim();
+      final trimmedMessage = message.trim();
+      final emailSubject = (subject != null && subject.trim().isNotEmpty)
+          ? subject.trim()
+          : AppStrings.of(AppConstants.context).emailTitle;
 
-      final Uri url = Uri.parse('mailto:$email?subject=$title&body=$message');
-      await launchUrl(url);
+      final bodyBuffer = StringBuffer();
+      if (trimmedName.isNotEmpty) {
+        bodyBuffer.writeln(isArabic ? 'الاسم: $trimmedName' : 'Name: $trimmedName');
+        bodyBuffer.writeln();
+      }
+      if (trimmedMessage.isNotEmpty) {
+        bodyBuffer.writeln(trimmedMessage);
+      } else {
+        bodyBuffer.write(AppStrings.of(AppConstants.context).emailMessage);
+      }
 
-      return true;
+      final uri = Uri(
+        scheme: 'mailto',
+        path: AppConstants.developerEmail,
+        queryParameters: {
+          'subject': emailSubject,
+          'body': bodyBuffer.toString(),
+        },
+      );
+
+      final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return launched;
     } catch (error) {
       PrinterHelper.printError('Failed to send email: $error');
       return false;

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/core/core.dart';
 
@@ -53,7 +54,7 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
         create: (context) => InjectionManager.instance.appDeveloperCubit,
         child: const AppDeveloperPage(),
       ),
-      icon: AppIcons.info,
+      icon: const Icon(Icons.support_agent_rounded),
     );
   }
 

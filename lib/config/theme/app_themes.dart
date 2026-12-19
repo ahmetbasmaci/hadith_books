@@ -169,9 +169,13 @@ class AppThemes {
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.all<Color>(themeColors.primary),
         foregroundColor: WidgetStateProperty.all<Color>(onPrimary),
+        minimumSize: WidgetStateProperty.all<Size>(const Size(64, 44)),
+        padding: WidgetStateProperty.all<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(horizontal: AppSizes.largeSpace, vertical: AppSizes.smallSpace + 2),
+        ),
         shape: WidgetStateProperty.all<OutlinedBorder>(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
           ),
         ),
       ),
@@ -182,10 +186,14 @@ class AppThemes {
     return TextButtonThemeData(
       style: ButtonStyle(
         foregroundColor: WidgetStateProperty.all<Color>(themeColors.natural),
-        textStyle: WidgetStateProperty.all<TextStyle>(AppStyles.normal.bold.copyWith(color: themeColors.natural)),
+        minimumSize: WidgetStateProperty.all<Size>(const Size(48, 44)),
+        padding: WidgetStateProperty.all<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(horizontal: AppSizes.mediumSpace, vertical: AppSizes.smallSpace),
+        ),
+        textStyle: WidgetStateProperty.all<TextStyle>(AppStyles.small.bold.copyWith(color: themeColors.natural)),
         shape: WidgetStateProperty.all<OutlinedBorder>(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
           ),
         ),
       ),

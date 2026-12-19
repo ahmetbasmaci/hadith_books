@@ -244,10 +244,11 @@ class SearchCubit extends Cubit<SearchState> {
     await showSearch(
       context: AppConstants.context,
       delegate: AppSearchDelegate(
-        child: (query) => HadithViewSearchBodyPart(
+        child: (query, onPickQuery) => HadithViewSearchBodyPart(
           hadithBookEntities: hadithBookEntities,
           selectedBookEnums: selectedBookEnums,
           searchText: query,
+          onPickQuery: onPickQuery,
           chapterId: chapterId,
           allowedHadithKeys: allowedHadithKeys,
         ),

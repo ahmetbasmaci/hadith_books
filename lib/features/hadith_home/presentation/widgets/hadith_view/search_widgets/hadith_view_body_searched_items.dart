@@ -132,30 +132,55 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
         }
 
         final loaded = state as SearchLoadedState;
+        final isArabic = context.isArabicLang;
 
         return AppScrollbar(
           controller: _scrollController,
           child: ListView.builder(
             controller: _scrollController,
             physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.only(bottom: AppSizes.largeSpace),
             itemCount: loaded.items.length + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
                 return Padding(
-                  padding: EdgeInsets.all(AppSizes.screenPadding),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  padding: EdgeInsets.fromLTRB(
+                    AppSizes.screenPadding,
+                    AppSizes.mediumSpace,
+                    AppSizes.screenPadding,
+                    AppSizes.mediumSpace,
+                  ),
+                  child: Wrap(
+                    spacing: AppSizes.smallSpace,
+                    runSpacing: AppSizes.smallSpace,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      SearchResultCountWidget(resultCount: loaded.totalCount),
-                      if (loaded.usedSynonymExpansion && loaded.totalCount > 0) ...[
-                        SizedBox(height: AppSizes.xsmallSpace),
-                        Text(
-                          context.isArabicLang
-                              ? 'تم توسيع البحث ليشمل كلمات ذات صلة بالمعنى'
-                              : 'Expanded with related terms',
-                          style: AppStyles.small.copyWith(color: context.themeColors.primary),
+                      SearchResultCountWidget(
+                        resultCount: loaded.totalCount,
+                        hasMore: loaded.hasMore,
+                      ),
+                      if (loaded.usedSynonymExpansion && loaded.items.isNotEmpty)
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: AppSizes.mediumSpace,
+                            vertical: AppSizes.xsmallSpace + 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: context.themeColors.secondary.withValues(alpha: context.isDark ? 0.18 : 0.1),
+                            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.auto_awesome_rounded, size: 15, color: context.themeColors.secondary),
+                              SizedBox(width: AppSizes.xsmallSpace),
+                              Text(
+                                isArabic ? 'موسّع بالمعنى' : 'Expanded by meaning',
+                                style: AppStyles.xSmall.bold.copyWith(color: context.themeColors.secondary),
+                              ),
+                            ],
+                          ),
                         ),
-                      ],
                     ],
                   ),
                 );
@@ -168,13 +193,13 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
                     child: const Center(child: CircularProgressIndicator()),
                   );
                 }
-                if (loaded.totalCount == 0) {
+                if (loaded.items.isEmpty) {
                   return const SizedBox.shrink();
                 }
                 if (!loaded.hasMore) {
                   return LoadedAllResultWidget(isHaveResult: loaded.items.isNotEmpty);
                 }
-                return const SizedBox(height: 24);
+                return const SizedBox(height: 28);
               }
 
               final info = loaded.items[index - 1];
@@ -182,6 +207,7 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
               if (hadith == null) return const SizedBox.shrink();
 
               return HadithCardItem(
+                key: ValueKey('search_${info.cacheKey}'),
                 index: index,
                 hadith: hadith,
                 hadithBookEntity: _buildLightweightBookEntity(info),
