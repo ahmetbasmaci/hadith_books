@@ -41,6 +41,7 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
         BlocProvider(create: (context) => InjectionManager.instance.expandAllOptionCubit..getSavedHadithViewType()),
         BlocProvider(create: (context) => InjectionManager.instance.hadithSearchFilterCubit),
         BlocProvider(create: (context) => InjectionManager.instance.settingsCubit),
+        BlocProvider.value(value: InjectionManager.instance.sharhCubit..loadDownloadedPackages()),
       ],
       child: _buildChild(),
     );

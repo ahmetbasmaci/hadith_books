@@ -223,6 +223,10 @@ class HadithCardItem extends StatelessWidget {
     final colors = context.themeColors;
     return Row(
       children: [
+        if (!isTempData) ...[
+          SharhActionButton(bookId: hadith.bookId, hadithId: hadith.id),
+          if (SharhConfig.hasSharhForBook(hadith.bookId)) HorizontalSpace.small(),
+        ],
         FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
         HorizontalSpace.small(),
         CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
@@ -233,7 +237,7 @@ class HadithCardItem extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              context.isArabicLang ? 'عرض الحديث' : 'Open',
+              context.isArabicLang ? 'عرض' : 'Open',
               style: AppStyles.xSmall.bold.copyWith(color: colors.secondary),
             ),
             SizedBox(width: AppSizes.xsmallSpace),
@@ -253,6 +257,10 @@ class HadithCardItem extends StatelessWidget {
       children: [
         if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
         const Spacer(),
+        if (!isTempData && SharhConfig.hasSharhForBook(hadith.bookId)) ...[
+          SharhActionButton(bookId: hadith.bookId, hadithId: hadith.id),
+          HorizontalSpace.small(),
+        ],
         FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
         HorizontalSpace.small(),
         CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
