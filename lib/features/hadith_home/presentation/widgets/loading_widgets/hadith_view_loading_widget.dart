@@ -19,8 +19,8 @@ class HadithViewLoadingWidget extends StatelessWidget {
       //   highlightColor: context.themeColors.primary.withOpacity(.5),
       //   duration: const Duration(milliseconds: 500),
       // ),
-      effect: SoldColorEffect(
-        color: context.themeColors.natural.withOpacity(.2),
+      effect: SolidColorEffect(
+        color: context.themeColors.natural.withValues(alpha: .2),
         lowerBound: .1,
         upperBound: 1,
       ),

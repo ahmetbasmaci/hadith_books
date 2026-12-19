@@ -38,7 +38,7 @@ dependencies:
   scrollable_positioned_list: ^0.3.8
   sentry_flutter: ^8.9.0
   share_plus: ^10.0.3
-  skeletonizer: ^1.4.2
+  skeletonizer: ^3.0.0
   sqflite: ^2.3.3
   toastification: ^2.3.0
   tutorial_coach_mark: ^1.2.12
