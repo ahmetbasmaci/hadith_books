@@ -9,8 +9,8 @@ class HadithSearchFilterCubit extends Cubit<HadithSearchFilterState> {
   HadithSearchFilterCubit(this._localStorage) : super(const HadithSearchFilterInitial(selectedHadithsInSearch: []));
 
   Future<void> updateAndSaveSelectededHadiths(List<HadithBooksEnum> hadithBooksEnums) async {
-    await saveSelectedHadithsInSearchList();
     emit(HadithSearchFilterInitial(selectedHadithsInSearch: hadithBooksEnums));
+    await saveSelectedHadithsInSearchList();
   }
 
   Future<void> saveSelectedHadithsInSearchList() async {

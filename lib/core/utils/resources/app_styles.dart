@@ -5,7 +5,7 @@ import 'package:hadith_books/features/features.dart';
 
 abstract class AppStyles {
   AppStyles._();
-  static const double _xSmallFontSize = 11;
+  static const double _xSmallFontSize = 12;
   static const double _smallFontSize = 13;
   static const double _defaultFontSize = 16;
   static const double _titleFontSize = 18;

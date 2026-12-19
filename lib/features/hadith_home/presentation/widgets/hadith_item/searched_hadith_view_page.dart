@@ -5,9 +5,17 @@ import 'package:hadith_books/core/core.dart';
 import '../../../../features.dart';
 
 class SearchedHadithViewPage extends StatelessWidget {
-  const SearchedHadithViewPage({super.key, required this.hadith, required this.searchText});
+  const SearchedHadithViewPage({
+    super.key,
+    required this.hadith,
+    required this.searchText,
+    this.highlightTerms,
+  });
+
   final HadithEntity hadith;
   final String searchText;
+  final List<String>? highlightTerms;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -15,15 +23,15 @@ class SearchedHadithViewPage extends StatelessWidget {
         children: [
           HomePageAppbarListTile(showBackIcon: true),
           Expanded(
-            child: FutureBuilder(
+            child: FutureBuilder<HadithBookEntity>(
               future: context
                   .read<HadithHomeCubit>()
                   .getHadithBook(HadithBooksEnum.values.firstWhere((e) => e.bookId == hadith.bookId)),
-              builder: (BuildContext context, AsyncSnapshot snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
+              builder: (BuildContext context, AsyncSnapshot<HadithBookEntity> snapshot) {
+                if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) {
                   return HadithCardItem.tempData(isPageView: true);
                 }
-                HadithBookEntity hadithBookEntity = snapshot.data;
+                final hadithBookEntity = snapshot.data!;
                 return HadithCardItem(
                   index: -1,
                   hadith: hadith,
@@ -31,6 +39,7 @@ class SearchedHadithViewPage extends StatelessWidget {
                   showBookTitle: true,
                   isPageView: true,
                   searchText: searchText,
+                  highlightTerms: highlightTerms,
                   isSearchedItemView: true,
                 );
               },

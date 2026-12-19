@@ -109,7 +109,7 @@ class InjectionManager {
     _sl.registerLazySingleton(() => GetLastReadedHadithId(_sl()));
 
     //!Cubit
-    _sl.registerFactory(() => HadithHomeCubit(_sl(), _sl(), _sl(), _sl(), _sl(), _sl(), _sl(), _sl(), _sl()));
+    _sl.registerFactory(() => HadithHomeCubit(_sl(), _sl(), _sl(), _sl(), _sl(), _sl(), _sl()));
     _sl.registerFactory(() => HomePageScreensCubit());
     _sl.registerFactory(() => HadithViewCubit(_sl(), _sl(), _sl()));
     _sl.registerFactory(() => HadithSearchFilterCubit(_sl()));
@@ -203,6 +203,9 @@ class InjectionManager {
   }
 
   Future _initSearch() async {
+    //!Database
+    _sl.registerLazySingleton<ISearchDatabaseManager>(() => SearchDatabaseManager(_sl()));
+
     //!DataSource
     _sl.registerLazySingleton<ISearchDataSource>(() => SearchDataSource(_sl()));
 
@@ -210,10 +213,8 @@ class InjectionManager {
     _sl.registerLazySingleton<ISearchRepository>(() => SearchRepository(_sl()));
 
     //!usecase
-    _sl.registerLazySingleton(() => InitSearchTriaUseCase(_sl()));
-    _sl.registerLazySingleton(() => InsertAllSearchTriaUseCase(_sl()));
+    _sl.registerLazySingleton(() => WarmUpSearchUseCase(_sl()));
     _sl.registerLazySingleton(() => SearchUseCase(_sl()));
-    _sl.registerLazySingleton(() => InitAllSearchTriaUseCase(_sl()));
 
     //!Cubit
     _sl.registerFactory(() => SearchCubit(_sl(), _sl()));

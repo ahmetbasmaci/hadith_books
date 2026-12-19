@@ -13,8 +13,8 @@ class AppSizes {
   /// [25] icon
   static double get icon => 25.0;
 
-  /// [20] icon
-  static double get smallIcon => 18.0;
+  /// [22] smallIcon
+  static double get smallIcon => 22.0;
 
   /// [4] xsmallSpace
   static double get xsmallSpace => 4;

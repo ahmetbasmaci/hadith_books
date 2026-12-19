@@ -29,7 +29,7 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
     _setListeners(hadithBooksEnum);
 
-    Future.microtask(() => _searchCubit.init(hadithBooksEnum));
+    Future.microtask(() => _searchCubit.warmUp());
 
     _saveLastReadedHadithBook(hadithBooksEnum);
 

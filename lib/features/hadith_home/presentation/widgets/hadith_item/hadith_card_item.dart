@@ -14,6 +14,7 @@ class HadithCardItem extends StatelessWidget {
     required this.isPageView,
     bool? showBookTitle,
     this.searchText = '',
+    this.highlightTerms,
     this.afterFavoritePressed,
     this.isSearchedItemView = false,
   })  : showBookTitle = showBookTitle ?? false,
@@ -25,6 +26,7 @@ class HadithCardItem extends StatelessWidget {
         hadithBookEntity = HadithBookEntity.tempData(),
         showBookTitle = false,
         searchText = '',
+        highlightTerms = null,
         afterFavoritePressed = null,
         isSearchedItemView = false,
         isTempData = true;
@@ -34,6 +36,7 @@ class HadithCardItem extends StatelessWidget {
   final HadithBookEntity hadithBookEntity;
   final bool showBookTitle;
   final String searchText;
+  final List<String>? highlightTerms;
   final Function(bool isFavorite)? afterFavoritePressed;
   final bool isTempData;
   final bool isPageView;
@@ -41,13 +44,18 @@ class HadithCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var scrollController = ScrollController();
-    return AppScrollbar(
-      controller: scrollController,
-      child: _buildContainer(
-        context,
-        child: _buildBody(context, scrollController: scrollController),
-      ),
+    if (isPageView && !isTempData) {
+      return _PageViewScrollableCard(
+        childBuilder: (controller) => _buildContainer(
+          context,
+          child: _buildBody(context, scrollController: controller),
+        ),
+      );
+    }
+
+    return _buildContainer(
+      context,
+      child: _buildBody(context),
     );
   }
 
@@ -56,19 +64,34 @@ class HadithCardItem extends StatelessWidget {
   }
 
   Widget _buildContainer(BuildContext context, {required Widget child}) {
-    return InkWell(
-      onTap: isPageView || searchText.isEmpty
-          ? null
-          : () => {
-                NavigatorHelper.pushNamed(AppRoutes.searchedHadithViewPage,
-                    extra: {'hadith': hadith.toJson(), 'searchText': searchText}),
-              },
-      child: Container(
-        margin: _getContainerMargin(),
-        padding: _getContainerPadding(),
-        decoration: _getContainerDecoration(context),
-        height: isPageView && !isTempData ? context.height : null,
-        child: child,
+    final borderRadius = isPageView ? null : BorderRadius.circular(AppSizes.smallBorderRadius);
+    return Container(
+      margin: _getContainerMargin(),
+      decoration: _getContainerDecoration(context, borderRadius),
+      height: isPageView && !isTempData ? context.height : null,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: borderRadius,
+        clipBehavior: borderRadius != null ? Clip.antiAlias : Clip.none,
+        child: InkWell(
+          borderRadius: borderRadius,
+          onTap: isPageView || searchText.isEmpty
+              ? null
+              : () {
+                  NavigatorHelper.pushNamed(
+                    AppRoutes.searchedHadithViewPage,
+                    extra: {
+                      'hadith': hadith.toJson(),
+                      'searchText': searchText,
+                      'highlightTerms': highlightTerms,
+                    },
+                  );
+                },
+          child: Padding(
+            padding: _getContainerPadding(),
+            child: child,
+          ),
+        ),
       ),
     );
   }
@@ -89,42 +112,41 @@ class HadithCardItem extends StatelessWidget {
   }
 
   EdgeInsets _getContainerPadding() {
-    return EdgeInsets.only(
-      left: AppSizes.screenPadding,
-      right: AppSizes.screenPadding,
-      top: AppSizes.screenPadding,
-    );
+    return EdgeInsets.all(AppSizes.screenPadding);
   }
 
-  BoxDecoration _getContainerDecoration(BuildContext context) {
+  BoxDecoration _getContainerDecoration(BuildContext context, BorderRadius? borderRadius) {
     return BoxDecoration(
-      // color: isPageView ? context.theme.colorScheme.surface : context.themeColors.natural.withOpacity(.05),
       color: context.themeColors.surface,
-      borderRadius: isPageView ? null : BorderRadius.circular(AppSizes.smallBorderRadius),
+      borderRadius: borderRadius,
       boxShadow: isPageView ? null : [AppShadows.hadithCard],
       border: Border(
-        top: BorderSide(color: context.themeColors.natural.withOpacity(.6)),
-        left: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(.6)),
-        right: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(.6)),
-        bottom: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(.6)),
+        top: BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
+        left: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
+        right: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
+        bottom: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
       ),
     );
   }
 
-  Widget _buildBody(BuildContext context, {required ScrollController scrollController}) {
+  Widget _buildBody(BuildContext context, {ScrollController? scrollController}) {
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildCardHeaderPart(context),
+        if (isPageView || searchText.isEmpty) _buildBookAndChapterNames(context, false),
+        const Divider(endIndent: 25, indent: 25),
+        _buildAuthor(context),
+        _buildHadithContent(),
+      ],
+    );
+
+    if (!isPageView) return column;
+
     return SingleChildScrollView(
       controller: scrollController,
       physics: _getScrollPhysics(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildCardHeaderPart(context),
-          if (isPageView || searchText.isEmpty) _buildBookAndChapterNames(context, false),
-          const Divider(endIndent: 25, indent: 25),
-          _buildAuthor(context),
-          _buildHadithContent(),
-        ],
-      ),
+      child: column,
     );
   }
 
@@ -149,25 +171,35 @@ class HadithCardItem extends StatelessWidget {
   Padding _buildHadithContent() {
     return Padding(
       padding: EdgeInsets.only(top: AppSizes.mediumSpace),
-      child: BlocBuilder<ChangeHadithFontStyleCubit, ChangeHadithFontStyleState>(builder: (context, fontState) {
-        return BlocBuilder<ChangeFontSizeSliderCubit, ChangeFontSizeSliderState>(
-          builder: (context, sizeState) {
-            return isTempData
-                ? Text(HadithLocalizationHelper.getHadithText(hadith))
-                : HadithContent(
-                    content: HadithLocalizationHelper.getHadithText(hadith),
-                    searchText: searchText,
-                    useReadMoreProp: !isPageView && searchText.isEmpty,
-                    useSelectible: isPageView || searchText.isEmpty,
-                    isPageView: isPageView,
-                  );
-          },
-        );
-      }),
+      child: BlocBuilder<ChangeHadithFontStyleCubit, ChangeHadithFontStyleState>(
+        builder: (context, fontState) {
+          return BlocBuilder<ChangeFontSizeSliderCubit, ChangeFontSizeSliderState>(
+            builder: (context, sizeState) {
+              return isTempData
+                  ? Text(HadithLocalizationHelper.getHadithText(hadith))
+                  : HadithContent(
+                      content: HadithLocalizationHelper.getHadithText(hadith),
+                      searchText: searchText,
+                      highlightTerms: highlightTerms,
+                      useReadMoreProp: !isPageView && searchText.isEmpty,
+                      useSelectible: isPageView || searchText.isEmpty,
+                      isPageView: isPageView,
+                    );
+            },
+          );
+        },
+      ),
     );
   }
 
   Widget _buildBookAndChapterNames(BuildContext context, bool includeHadithCount) {
+    final chapterTitle = HadithLocalizationHelper.getChapterTitle(
+      hadithBookEntity.chapters.firstWhere(
+        (element) => element.id == hadith.chapterId,
+        orElse: () => ChapterEntity.tempData(),
+      ),
+    );
+
     return Row(
       children: <Widget>[
         if (!isTempData && includeHadithCount)
@@ -177,18 +209,40 @@ class HadithCardItem extends StatelessWidget {
           style: AppStyles.normal.bold,
         ),
         Expanded(
-          flex: 3,
-          child: FittedBox(
-            alignment: context.isArabicLang ? Alignment.centerRight : Alignment.centerLeft,
-            fit: BoxFit.scaleDown,
-            child: Text(
-              HadithLocalizationHelper.getChapterTitle(hadithBookEntity.chapters
-                  .firstWhere((element) => element.id == hadith.chapterId, orElse: () => ChapterEntity.tempData())),
-              style: AppStyles.normal.bold.natural,
-            ),
+          child: Text(
+            chapterTitle,
+            style: AppStyles.small.bold.natural,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PageViewScrollableCard extends StatefulWidget {
+  const _PageViewScrollableCard({required this.childBuilder});
+  final Widget Function(ScrollController controller) childBuilder;
+
+  @override
+  State<_PageViewScrollableCard> createState() => _PageViewScrollableCardState();
+}
+
+class _PageViewScrollableCardState extends State<_PageViewScrollableCard> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScrollbar(
+      controller: _scrollController,
+      child: widget.childBuilder(_scrollController),
     );
   }
 }

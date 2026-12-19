@@ -7,37 +7,37 @@ class AppThemes {
 
   static ThemeColors get lightColor => ThemeColors(
         brightness: Brightness.light,
-        background: const Color(0xFFf5f5f5),
-        primary: const Color.fromARGB(255, 94, 124, 66),
+        background: const Color(0xFFF5F5F5),
+        primary: const Color.fromARGB(255, 76, 107, 50),
         secondary: const Color.fromARGB(255, 0, 75, 121),
         third: const Color(0xFFa3ee02),
-        natural: const Color(0xFF88869f),
-        success: const Color.fromARGB(255, 31, 175, 98),
-        error: const Color.fromARGB(255, 196, 52, 42),
-        warning: const Color.fromARGB(255, 204, 125, 36),
+        natural: const Color(0xFF6B6A7D),
+        success: const Color.fromARGB(255, 25, 135, 76),
+        error: const Color.fromARGB(255, 185, 42, 34),
+        warning: const Color.fromARGB(255, 184, 106, 22),
         onError: Colors.white,
         onSuccess: Colors.white,
-        surface: const Color(0xFFf5f5f5),
-        onBackground: Colors.black,
+        surface: Colors.white,
+        onBackground: const Color(0xFF1A1A1A),
         copyBtn: const Color.fromARGB(255, 37, 131, 185),
         shareBtn: const Color.fromARGB(255, 81, 37, 185),
-        favoriteBtn: const Color.fromARGB(255, 84, 185, 37),
+        favoriteBtn: const Color.fromARGB(255, 68, 152, 28),
       );
 
   static ThemeColors get darkColor => ThemeColors(
         brightness: Brightness.dark,
-        background: const Color(0xff121212),
+        background: const Color(0xFF121212),
         primary: const Color(0xFFb5e08c),
-        secondary: const Color(0xffA2CAF4),
+        secondary: const Color(0xFFA2CAF4),
         third: const Color(0xFFa3ee02),
-        natural: const Color(0xFF88869f),
+        natural: const Color(0xFF9E9CB0),
         success: const Color(0xFF8BD7A0),
         error: const Color(0xFFFFAC9A),
         warning: const Color(0xFFFFB876),
-        onError: Colors.white,
-        onSuccess: Colors.white,
-        surface: const Color(0xFF121212),
-        onBackground: Colors.white,
+        onError: const Color(0xFF1F1F1F),
+        onSuccess: const Color(0xFF122316),
+        surface: const Color(0xFF1E1E1E),
+        onBackground: const Color(0xFFF2F2F2),
         copyBtn: const Color.fromARGB(255, 40, 84, 109),
         shareBtn: const Color.fromARGB(255, 109, 40, 84),
         favoriteBtn: const Color.fromARGB(255, 84, 185, 37),
@@ -48,25 +48,31 @@ class AppThemes {
   static final ThemeData _dark = _setTheme(darkColor);
 
   static ThemeData _setTheme(ThemeColors themeColors) {
+    final isDark = themeColors.brightness == Brightness.dark;
+    final onPrimary = isDark ? const Color(0xFF14210B) : Colors.white;
+    final onSecondary = isDark ? const Color(0xFF0A2239) : Colors.white;
+
     return ThemeData(
-      colorScheme: themeColors.brightness == Brightness.dark
+      colorScheme: isDark
           ? ColorScheme.dark(
               primary: themeColors.primary,
               error: themeColors.error,
               secondary: themeColors.secondary,
-              surface: themeColors.background,
+              surface: themeColors.surface,
               onSurface: themeColors.onBackground,
-              onPrimary: themeColors.onBackground,
-              onSecondary: themeColors.onBackground,
+              onPrimary: onPrimary,
+              onSecondary: onSecondary,
+              onError: themeColors.onError,
             )
           : ColorScheme.light(
               primary: themeColors.primary,
               error: themeColors.error,
               secondary: themeColors.secondary,
-              surface: themeColors.background,
+              surface: themeColors.surface,
               onSurface: themeColors.onBackground,
-              onPrimary: themeColors.onBackground,
-              onSecondary: themeColors.onBackground,
+              onPrimary: onPrimary,
+              onSecondary: onSecondary,
+              onError: themeColors.onError,
             ),
       appBarTheme: _appBarTheme(themeColors),
       scaffoldBackgroundColor: themeColors.background,
@@ -98,7 +104,7 @@ class AppThemes {
   static AppBarTheme _appBarTheme(ThemeColors themeColors) {
     return AppBarTheme(
       elevation: 0,
-      color: themeColors.background,
+      backgroundColor: themeColors.background,
       titleTextStyle: AppStyles.titleMeduim.bold.copyWith(color: themeColors.onBackground),
       iconTheme: _appIconThemeData(themeColors),
     );
@@ -139,17 +145,18 @@ class AppThemes {
     );
   }
 
-  static DialogTheme _appDialogTheme(ThemeColors themeColors) {
-    return DialogTheme(
+  static DialogThemeData _appDialogTheme(ThemeColors themeColors) {
+    return DialogThemeData(
       backgroundColor: themeColors.background,
       elevation: 0,
     );
   }
 
-  static CardTheme _cardTheme(ThemeColors themeColors) {
-    return CardTheme(
-      elevation: 5,
-      shadowColor: themeColors.surface,
+  static CardThemeData _cardTheme(ThemeColors themeColors) {
+    return CardThemeData(
+      color: themeColors.surface,
+      elevation: themeColors.brightness == Brightness.dark ? 2 : 3,
+      shadowColor: Colors.black.withValues(alpha: themeColors.brightness == Brightness.dark ? 0.45 : 0.14),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSizes.borderRadius),
       ),
@@ -157,10 +164,11 @@ class AppThemes {
   }
 
   static ElevatedButtonThemeData _elevatedButtonTheme(ThemeColors themeColors) {
+    final onPrimary = themeColors.brightness == Brightness.dark ? const Color(0xFF14210B) : Colors.white;
     return ElevatedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.all<Color>(themeColors.primary),
-        foregroundColor: WidgetStateProperty.all<Color>(Colors.white),
+        foregroundColor: WidgetStateProperty.all<Color>(onPrimary),
         shape: WidgetStateProperty.all<OutlinedBorder>(
           RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),

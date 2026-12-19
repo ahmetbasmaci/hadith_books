@@ -122,10 +122,17 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.searchedHadithViewPage.path,
       name: AppRoutes.searchedHadithViewPage.name,
       pageBuilder: (context, state) {
-        var hadith = HadithEntity.fromJson((state.extra as Map<String, dynamic>)['hadith'] as Map<String, dynamic>);
-        var searchText = (state.extra as Map<String, dynamic>)['searchText'] as String;
+        final extra = state.extra as Map<String, dynamic>;
+        final hadith = HadithEntity.fromJson(extra['hadith'] as Map<String, dynamic>);
+        final searchText = extra['searchText'] as String;
+        final highlightTerms = (extra['highlightTerms'] as List?)?.cast<String>();
         return PageRouteWithTransition.sizeCenterTransation(
-            child: SearchedHadithViewPage(hadith: hadith, searchText: searchText));
+          child: SearchedHadithViewPage(
+            hadith: hadith,
+            searchText: searchText,
+            highlightTerms: highlightTerms,
+          ),
+        );
       },
     ),
   ],

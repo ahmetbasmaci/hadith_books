@@ -7,8 +7,6 @@ class AppJsonPaths {
   static const String _compressedJsonExtention = '$_jsonExtention.gz';
   static const String _jsonExtention = '.json';
   static const String _baseBookPath = '${_basePath}books/';
-  static String get _locale => AppConstants.context.isArabicLang ? 'ar' : 'en';
-  static String get _baseSearchTriaPath => '${_basePath}search_tria/$_locale/';
 
   static String bookPath(HadithBooksEnum book) => '$_baseBookPath${book.name.asFileName}$_compressedJsonExtention';
   static const String abudawudPath = '${_baseBookPath}abudawud$_compressedJsonExtention';
@@ -28,8 +26,9 @@ class AppJsonPaths {
   static const String aladabAlmufradPath = '${_baseBookPath}aladab_almufrad$_compressedJsonExtention';
   static const String shamailMuhammadiyahPath = '${_baseBookPath}shamail_muhammadiyah$_compressedJsonExtention';
   static const String bulughAlmaramPath = '${_baseBookPath}bulugh_almaram$_compressedJsonExtention';
-  static String searchTrie(HadithBooksEnum book) =>
-      '${_baseSearchTriaPath}serach_trie_${_locale}_${book.name.asFileName}$_compressedJsonExtention';
+  static const String searchDatabaseAsset = '${_basePath}hadith_search.db.gz';
+  static const String searchDatabaseFileName = 'hadith_search.db';
+  static const int searchDatabaseSchemaVersion = 1;
 
   //static const String imamsTarjamaPath = '${_basePath}imams_tarjama$_jsonExtention';
   static const String authers = '${_basePath}authers$_jsonExtention';
