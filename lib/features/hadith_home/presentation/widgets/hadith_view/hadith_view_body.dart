@@ -13,10 +13,12 @@ class HadithViewBody extends StatelessWidget {
     required this.chapterId,
     required this.isTempData,
   });
+
   final HadithBooksEnum hadithBooksEnum;
   final HadithBookEntity hadithBookEntity;
   final int chapterId;
   final bool isTempData;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -25,33 +27,44 @@ class HadithViewBody extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: <Widget>[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Skeleton.shade(
-                      child: IconButton(
-                        onPressed: () => context.read<HadithViewCubit>().scaffoldKey.currentState!.openDrawer(),
-                        icon: AppIcons.menu,
-                      ),
-                    ),
-                    Text(HadithLocalizationHelper.getBookName(hadithBookEntity), style: AppStyles.normal.bold),
-                  ],
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: AppSizes.xsmallSpace, vertical: AppSizes.xsmallSpace),
+              decoration: BoxDecoration(
+                color: context.themeColors.surface,
+                border: Border(
+                  bottom: BorderSide(
+                    color: context.themeColors.natural.withValues(alpha: 0.16),
+                    width: 0.7,
+                  ),
                 ),
-                Row(
-                  children: <Widget>[
-                    Skeleton.shade(child: SearchBtn(hadithBookEntity:hadithBookEntity)),
-                    const Skeleton.keep(
-                        child: HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: true)),
-                    const Skeleton.keep(child: AppBackBtn()),
-                  ],
-                )
-              ],
+              ),
+              child: Row(
+                children: <Widget>[
+                  const Skeleton.keep(child: AppBackBtn()),
+                  Skeleton.shade(
+                    child: IconButton(
+                      onPressed: () => context.read<HadithViewCubit>().scaffoldKey.currentState?.openDrawer(),
+                      icon: AppIcons.menu,
+                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                    ),
+                  ),
+                  SizedBox(width: AppSizes.xsmallSpace),
+                  Expanded(
+                    child: Text(
+                      HadithLocalizationHelper.getBookName(hadithBookEntity),
+                      style: AppStyles.normal.bold,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Skeleton.shade(child: SearchBtn(hadithBookEntity: hadithBookEntity)),
+                  const Skeleton.keep(
+                    child: HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: true),
+                  ),
+                ],
+              ),
             ),
             Expanded(
-              // child: Text('asd'),
               child: BlocBuilder<ChangeHadithViewTypeCubit, ChangeHadithViewTypeState>(
                 builder: (context, state) {
                   return state.hadithViewTypeEnum == HadithViewTypeEnum.scrolllable

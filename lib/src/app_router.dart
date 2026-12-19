@@ -26,8 +26,7 @@ enum AppRoutes {
 }
 
 GoRouter appRouter = GoRouter(
-  //initialLocation: AppRoutes.onBoard.path,
-  initialLocation: kDebugMode ? AppRoutes.homeHadith.path : AppRoutes.root.path,
+  initialLocation: AppRoutes.homeHadith.path,
   navigatorKey: AppConstants.navigatorKey,
   debugLogDiagnostics: kDebugMode,
   routes: [

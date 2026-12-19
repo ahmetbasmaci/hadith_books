@@ -238,7 +238,7 @@ class HadithCardItem extends StatelessWidget {
             ),
             SizedBox(width: AppSizes.xsmallSpace),
             Icon(
-              context.isArabicLang ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
+              Icons.arrow_forward_ios_rounded,
               size: 13,
               color: colors.secondary,
             ),

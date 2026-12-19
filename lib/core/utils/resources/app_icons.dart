@@ -8,8 +8,8 @@ class AppIcons {
   static Icon get darkMode => const Icon(CupertinoIcons.moon_stars);
   static Icon get lightMode => const Icon(CupertinoIcons.light_max);
   static Icon get language => const Icon(CupertinoIcons.globe);
-  static Icon get backBtn => const Icon(CupertinoIcons.forward);
-  static Icon get forwordBtn => const Icon(CupertinoIcons.back);
+  static Icon get backBtn => const Icon(Icons.arrow_back_ios_new_rounded);
+  static Icon get forwordBtn => const Icon(Icons.arrow_forward_ios_rounded);
   static Icon get settings => const Icon(Icons.settings_outlined);
   static Icon get moreVert => const Icon(Icons.more_vert);
   static Icon get favoriteFilled => Icon(Icons.favorite, size: AppSizes.smallIcon);

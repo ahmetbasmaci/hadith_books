@@ -4,10 +4,17 @@ import 'package:lottie/lottie.dart';
 import '../../../../../core/core.dart';
 
 class AutherBody extends StatelessWidget {
-  const AutherBody({super.key, required this.title, required this.content, required this.animationGiftPath});
+  const AutherBody({
+    super.key,
+    required this.title,
+    required this.content,
+    required this.animationGiftPath,
+  });
+
   final String title;
   final String content;
   final String animationGiftPath;
+
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -24,20 +31,22 @@ class AutherBody extends StatelessWidget {
 
   Widget _header(String title) {
     return Padding(
-      padding: EdgeInsets.all(AppSizes.screenPadding),
+      padding: EdgeInsets.symmetric(
+        horizontal: AppSizes.smallSpace,
+        vertical: AppSizes.smallSpace,
+      ),
       child: Row(
         children: [
+          const AppBackBtn(),
+          HorizontalSpace.small(),
           Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                title,
-                textAlign: TextAlign.justify,
-                style: AppStyles.titleMeduim.bold,
-              ),
+            child: Text(
+              title,
+              style: AppStyles.titleSmall.bold,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          AppBackBtn(),
         ],
       ),
     );
