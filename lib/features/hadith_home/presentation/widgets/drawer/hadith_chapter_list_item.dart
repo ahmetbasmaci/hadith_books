@@ -91,7 +91,8 @@ class HadithChapterListItem extends StatelessWidget {
         ],
       ),
       trailing: IconButton(
-        onPressed: () => context.read<SearchCubit>().showSearchPageChapter(hadithBookFullModel.hadithBook, index + 1),
+        onPressed: () =>
+            context.read<SearchCubit>().showSearchPageChapter(hadithBookFullModel.hadithBook, currentIndexCapterId),
         color: context.themeColors.secondary,
         icon: AppIcons.search,
       ),

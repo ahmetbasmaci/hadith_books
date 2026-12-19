@@ -11,102 +11,105 @@ class AppSearchDelegate extends SearchDelegate {
 
   final Widget Function(String query) child;
 
-  Widget? _searchedBody;
+  late final FavoriteCubit _favoriteCubit = InjectionManager.instance.favoriteCubit;
+  late final HadithViewCubit _hadithViewCubit = InjectionManager.instance.hadithViewCubit;
+  late final SearchCubit _searchCubit = InjectionManager.instance.searchCubit;
 
   @override
   String get searchFieldLabel => AppStrings.of(AppConstants.context).search;
 
   @override
-  ThemeData appBarTheme(BuildContext context) => Theme.of(context).copyWith(
-        scaffoldBackgroundColor: context.themeColors.background,
-        iconTheme: IconThemeData(color: context.themeColors.primary, size: AppSizes.smallIcon),
-        appBarTheme: AppBarTheme(
-          color: context.themeColors.background,
-          iconTheme: IconThemeData(color: context.themeColors.secondary),
-          titleTextStyle: TextStyle(color: context.themeColors.primary),
-          toolbarTextStyle: TextStyle(color: context.themeColors.primary),
+  ThemeData appBarTheme(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.themeColors;
+    return theme.copyWith(
+      scaffoldBackgroundColor: colors.background,
+      iconTheme: IconThemeData(color: colors.primary, size: AppSizes.icon),
+      appBarTheme: AppBarTheme(
+        elevation: 0,
+        backgroundColor: colors.background,
+        iconTheme: IconThemeData(color: colors.secondary, size: AppSizes.icon),
+        titleTextStyle: AppStyles.titleMeduim.copyWith(color: colors.onBackground),
+        toolbarTextStyle: AppStyles.normal.copyWith(color: colors.onBackground),
+      ),
+      textTheme: theme.textTheme.apply(
+        bodyColor: colors.onBackground,
+        displayColor: colors.onBackground,
+      ),
+      textSelectionTheme: TextSelectionThemeData(cursorColor: colors.primary),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Colors.transparent,
+        hintStyle: AppStyles.normal.copyWith(color: colors.natural),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: colors.primary, width: 1.5),
         ),
-        textTheme: TextTheme(
-          bodySmall: TextStyle(color: context.themeColors.onBackground),
-          bodyMedium: AppStyles.normal.copyWith(color: context.themeColors.onBackground),
-          bodyLarge: TextStyle(color: context.themeColors.onBackground),
-          titleSmall: TextStyle(color: context.themeColors.onBackground),
-          titleMedium: TextStyle(color: context.themeColors.onBackground), //dropdown
-          titleLarge: TextStyle(color: context.themeColors.onBackground), //search text
-          displaySmall: TextStyle(color: context.themeColors.onBackground),
-          displayMedium: TextStyle(color: context.themeColors.onBackground),
-          displayLarge: TextStyle(color: context.themeColors.onBackground),
-          headlineSmall: TextStyle(color: context.themeColors.onBackground),
-          headlineMedium: TextStyle(color: context.themeColors.onBackground),
-          headlineLarge: TextStyle(color: context.themeColors.onBackground),
-          labelSmall: TextStyle(color: context.themeColors.onBackground),
-          labelMedium: TextStyle(color: context.themeColors.onBackground),
-          labelLarge: TextStyle(color: context.themeColors.onBackground),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: colors.natural.withOpacity(0.4)),
         ),
-        textSelectionTheme: TextSelectionThemeData(cursorColor: context.themeColors.primary),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.transparent,
-          focusedBorder: UnderlineInputBorder(),
-          enabledBorder: UnderlineInputBorder(),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: ButtonStyle(
+          iconSize: WidgetStateProperty.all<double>(AppSizes.icon),
+          foregroundColor: WidgetStateProperty.all<Color>(colors.secondary),
         ),
-        iconButtonTheme: IconButtonThemeData(
-          style: ButtonStyle(
-            iconSize: WidgetStateProperty.all<double>(AppSizes.smallIcon),
-            foregroundColor: WidgetStateProperty.all<Color>(context.themeColors.secondary),
-          ),
-        ),
-      );
+      ),
+    );
+  }
 
   @override
   void close(BuildContext context, result) {
     super.close(context, result);
-    InjectionManager.instance.hadithViewCubit.close();
-    InjectionManager.instance.favoriteCubit.close();
+    _hadithViewCubit.close();
+    _favoriteCubit.close();
+    _searchCubit.close();
   }
 
   @override
   List<Widget>? buildActions(BuildContext context) => [
-        // if (fromFavoritePage) const FavoriteSelectZikrType(),
+        if (query.isNotEmpty)
+          IconButton(
+            tooltip: AppStrings.of(context).close,
+            icon: AppIcons.close,
+            onPressed: () {
+              query = '';
+              showSuggestions(context);
+            },
+          ),
         IconButton(
+          tooltip: AppStrings.of(context).search,
           icon: AppIcons.search,
           color: context.themeColors.secondary,
           onPressed: () => showResults(context),
         ),
         const HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
-        IconButton(
-          icon: AppIcons.backBtn,
-          onPressed: () => close(context, null),
-        ),
       ];
 
-  @override //back button
+  @override
   Widget? buildLeading(BuildContext context) {
     return IconButton(
-      icon: AppIcons.close,
-      onPressed: () => query = '',
-      key: UniqueKey(),
+      tooltip: AppStrings.of(context).back,
+      icon: AppIcons.backBtn,
+      onPressed: () => close(context, null),
     );
   }
 
   @override
-  Widget buildResults(BuildContext context) => _body(context: context, sendQuery: true);
+  Widget buildResults(BuildContext context) => _body(context: context);
 
   @override
-  Widget buildSuggestions(BuildContext context) => _body(context: context, sendQuery: false);
+  Widget buildSuggestions(BuildContext context) => _body(context: context);
 
-  Widget _body({required BuildContext context, required bool sendQuery}) {
-    if (sendQuery) {
-      _searchedBody = child(query);
-    }
+  Widget _body({required BuildContext context}) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => InjectionManager.instance.favoriteCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.hadithViewCubit),
+        BlocProvider.value(value: _favoriteCubit),
+        BlocProvider.value(value: _hadithViewCubit),
+        BlocProvider.value(value: _searchCubit),
       ],
       child: Container(
         color: context.theme.scaffoldBackgroundColor,
-        child: _searchedBody ?? child(''),
+        child: child(query),
       ),
     );
   }

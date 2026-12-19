@@ -9,10 +9,10 @@ class SearchRepository implements ISearchRepository {
   SearchRepository(this._searchDataSource);
 
   @override
-  Future<Either<Failure, Unit>> insertAll(SearchHadithInfoModel searchHadithParameterInfoModel, String sentence) async {
+  Future<Either<Failure, Unit>> warmUp() async {
     try {
-      await _searchDataSource.insertAll(searchHadithParameterInfoModel, sentence);
-      return Right(unit);
+      await _searchDataSource.warmUp();
+      return const Right(unit);
     } catch (e) {
       PrinterHelper.printError(e.toString());
       return Left(SearchFailure(e.toString()));
@@ -20,44 +20,10 @@ class SearchRepository implements ISearchRepository {
   }
 
   @override
-  Future<Either<Failure, List<SearchHadithInfoModel>>> search(
-      List<HadithBooksEnum> hadithBookEnums, String sentence) async {
+  Future<Either<Failure, SearchPageResult>> search(SearchParams params) async {
     try {
-      var result = await _searchDataSource.search(hadithBookEnums, sentence);
+      final result = await _searchDataSource.search(params);
       return Right(result);
-    } catch (e) {
-      PrinterHelper.printError(e.toString());
-      return Left(SearchFailure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, List<SearchHadithInfoModel>>> searchHadith(HadithEntity hadith, String word) async {
-    try {
-      var result = await _searchDataSource.searchHadith(hadith, word);
-      return Right(result);
-    } catch (e) {
-      PrinterHelper.printError(e.toString());
-      return Left(SearchFailure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, Unit>> initSearchTria(HadithBooksEnum hadithBookEnum,String langCode) async {
-    try {
-      await _searchDataSource.initSearchTria(hadithBookEnum,langCode);
-      return Right(unit);
-    } catch (e) {
-      PrinterHelper.printError(e.toString());
-      return Left(SearchFailure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, Unit>> initAllSearchTria(String langCode) async {
-    try {
-      await _searchDataSource.initAllSearchTria(langCode);
-      return Right(unit);
     } catch (e) {
       PrinterHelper.printError(e.toString());
       return Left(SearchFailure(e.toString()));

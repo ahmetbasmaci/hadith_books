@@ -40,10 +40,52 @@ extension StringExtentions on String {
   }
 
   String get removeTashkil {
-    return replaceAll(RegExp(AppConstants.arabicTashkil.join('|')), '')
-        // .replaceAll('أ', 'ا')
-        // .replaceAll('إ', 'ا')
-        .replaceAll('آ', 'ا');
+    if (isEmpty) return this;
+    return replaceAll(
+      RegExp(
+        r'[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\u202A-\u202E\u2066-\u2069]',
+      ),
+      '',
+    )
+        .replaceAll('ٱ', 'ا')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه');
+  }
+
+  String get normalizeArabicForSearch {
+    if (isEmpty) return '';
+    return removeTashkil
+        .replaceAll(RegExp(r'[^\u0621-\u063A\u0641-\u064A0-9\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  String get normalizeEnglishForSearch {
+    if (isEmpty) return '';
+    return toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  String get toWesternDigits {
+    return replaceAll('٠', '0')
+        .replaceAll('١', '1')
+        .replaceAll('٢', '2')
+        .replaceAll('٣', '3')
+        .replaceAll('٤', '4')
+        .replaceAll('٥', '5')
+        .replaceAll('٦', '6')
+        .replaceAll('٧', '7')
+        .replaceAll('٨', '8')
+        .replaceAll('٩', '9');
+  }
+
+  String normalizeForSearch({required bool isArabic}) {
+    return isArabic ? normalizeArabicForSearch : normalizeEnglishForSearch;
   }
 
   String get removeTashkilAndSpace {

@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../../../config/local/l10n.dart';
 import '../../../../../../core/core.dart';
 import '../../../../../features.dart';
 
@@ -11,234 +10,190 @@ class HadithViewBodySearchedItems extends StatefulWidget {
     super.key,
     required this.searchText,
     required this.hadithBookEntities,
-    required this.hadiths,
-    required this.scrollController,
-    this.showLoadingIndicator = true,
+    this.chapterId,
+    this.allowedHadithKeys,
   });
 
   final String searchText;
   final List<HadithBookEntity> hadithBookEntities;
-  final List<HadithEntity> hadiths;
-  final bool showLoadingIndicator;
-  final ScrollController scrollController;
+  final int? chapterId;
+  final Set<String>? allowedHadithKeys;
+
   @override
   State<HadithViewBodySearchedItems> createState() => _HadithViewBodySearchedItemsState();
 }
 
 class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItems> {
-  // static const int _itemsPerPage = 4000;
-  // final List<HadithEntity> _displayedHadiths = [];
-  // final bool _isAllItemsLoaded = false;
-  // final int _lastSearchedIndex = 0;
-  // var _allHadithsLength = 0;
-  final bool _isLoading = false;
-  final StreamController<double> _progressController = StreamController<double>();
-  Map<String, HadithEntity> hadithMap = {};
-
-  @override
-  void dispose() {
-    _progressController.close();
-    widget.scrollController.dispose();
-    super.dispose();
-  }
+  final ScrollController _scrollController = ScrollController();
+  late Map<String, HadithEntity> _hadithMap;
+  late Map<int, HadithBookEntity> _bookMap;
+  late List<HadithBooksEnum> _selectedBookEnums;
 
   @override
   void initState() {
     super.initState();
-
-    //_allHadithsLength = widget.hadiths.length;
-
-    widget.scrollController.addListener(_handleScroll);
-
-    _createMap();
-    // _loadMoreItems();
-  }
-
-  void _createMap() {
-    // Step 1: Create a map for fast lookups
-    hadithMap = {
-      for (var hadith in widget.hadiths) _getHadithChachId(hadith.bookId, hadith.chapterId, hadith.id): hadith
-    };
-  }
-
-  String _getHadithChachId(int bookId, int chaperId, int hadithId) {
-    return '${bookId}_${chaperId}_$hadithId';
-  }
-
-  void _handleScroll() {
-    const scrollThreshold = 0.9;
-    if (!_isLoading &&
-        widget.scrollController.position.pixels >= widget.scrollController.position.maxScrollExtent * scrollThreshold) {
-      //_loadMoreItems();
-    }
-  }
-
-  Future<List<HadithEntity>> _loadMoreItems() async {
-    // if (_isLoading) return;
-    // if (_isAllItemsLoaded) return;
-    // setState(() {
-    //   _isLoading = true;
-    // });
-
-    // Simulating an asynchronous operation
-    // await Future.delayed(const Duration(milliseconds: 700));
-
-    List<HadithEntity> newItems = await getFilteredItems();
-    return newItems;
-    // if (mounted) {
-    //   setState(
-    //     () {
-    //       _displayedHadiths.addAll(newItems);
-
-    //       _isLoading = false;
-    //       _isAllItemsLoaded = _lastSearchedIndex == _allHadithsLength - 1;
-    //     },
-    //   );
-    // }
-  }
-
-  Future<List<HadithEntity>> getFilteredItems() async {
-    List<HadithBooksEnum> selectedHadithBooksEnums = widget.hadithBookEntities
-        .map((e) => HadithBooksEnum.values.firstWhere((element) => element.bookId == e.id))
-        .toList();
-    var searchHadithResultInfoModels2 =
-        await context.read<SearchCubit>().searchInTrie(selectedHadithBooksEnums, widget.searchText.removeTashkil);
-
-    final Set<HadithEntity> uniqueItems = {};
-
-    for (var element in searchHadithResultInfoModels2) {
-      final key = _getHadithChachId(element.bookId, element.chapterId, element.hadithId);
-      final matchedHadith = hadithMap[key];
-
-      if (matchedHadith != null) {
-        bool isMathcedHoleSentence = widget.searchText.trim().split(' ').length == 1
-            ? true
-            : _checkIfHadithContainsHoleSearchSentence(matchedHadith);
-
-        if (isMathcedHoleSentence) {
-          uniqueItems.add(matchedHadith); // Adds only if not already in the set
-        }
-      }
-    }
-
-    //sort by id
-    List<HadithEntity> sortedItems = uniqueItems.toList();
-    //order by book id then by id
-    sortedItems.sort((a, b) {
-      if (a.bookId == b.bookId) {
-        return a.id.compareTo(b.id);
-      }
-      return a.bookId.compareTo(b.bookId);
+    _rebuildLookups();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _triggerSearch(debounced: false);
     });
-    return sortedItems;
   }
 
-  bool _checkIfHadithContainsHoleSearchSentence(HadithEntity matchedHadith) {
-    bool isMathcedHoleSentence = context.isArabicLang
-        ? matchedHadith.arabic.removeTashkil.contains(widget.searchText.removeTashkil)
-        : matchedHadith.english.text.contains(widget.searchText);
-    return isMathcedHoleSentence;
+  @override
+  void didUpdateWidget(covariant HadithViewBodySearchedItems oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hadithBookEntities != widget.hadithBookEntities) {
+      _rebuildLookups();
+    }
+    if (oldWidget.searchText != widget.searchText ||
+        oldWidget.chapterId != widget.chapterId ||
+        oldWidget.allowedHadithKeys != widget.allowedHadithKeys ||
+        oldWidget.hadithBookEntities != widget.hadithBookEntities) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+      _triggerSearch(debounced: true);
+    }
+  }
+
+  void _rebuildLookups() {
+    _bookMap = {for (final b in widget.hadithBookEntities) b.id: b};
+    _hadithMap = {
+      for (final book in widget.hadithBookEntities)
+        for (final h in book.hadiths) '${h.bookId}_${h.chapterId}_${h.id}': h,
+    };
+    _selectedBookEnums = widget.hadithBookEntities
+        .map((e) => HadithBooksEnum.values.firstWhere((en) => en.bookId == e.id))
+        .toList();
+  }
+
+  void _triggerSearch({required bool debounced}) {
+    final cubit = context.read<SearchCubit>();
+    final langCode = context.localeCode;
+    if (debounced) {
+      cubit.searchDebounced(
+        hadithBookEnums: _selectedBookEnums,
+        query: widget.searchText,
+        langCode: langCode,
+        chapterId: widget.chapterId,
+        allowedHadithKeys: widget.allowedHadithKeys,
+      );
+    } else {
+      cubit.search(
+        hadithBookEnums: _selectedBookEnums,
+        query: widget.searchText,
+        langCode: langCode,
+        chapterId: widget.chapterId,
+        allowedHadithKeys: widget.allowedHadithKeys,
+      );
+    }
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 320) {
+      context.read<SearchCubit>().loadMore();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // if (_displayedHadiths.isEmpty) {
-    //   return const SizedBox();
-    // }
-    // if (_isLoading && _displayedHadiths.isEmpty) {
-    //   if (widget.showLoadingIndicator) {
-    //     return AppWaitDialog(
-    //       progressStream: _progressController.stream,
-    //     );
-    //   } else {
-    //     return const SizedBox();
-    //   }
-    // }
-
-    return FutureBuilder(
-      future: _loadMoreItems(),
-      builder: (BuildContext context, AsyncSnapshot snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
+    return BlocBuilder<SearchCubit, SearchState>(
+      builder: (context, state) {
+        if (state is SearchLoadingState || state is SearchInitialState) {
           return const Center(child: CircularProgressIndicator());
-        } else if (snapshot.hasError) {
-          return const Center(child: Text('Error'));
-        } else {
-          var hadiths = snapshot.data as List<HadithEntity>;
-          return _body(hadiths);
         }
-      },
-    );
-  }
 
-  ListView _body(List<HadithEntity> hadiths) {
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const BouncingScrollPhysics(),
-      controller: widget.scrollController,
-      itemCount: hadiths.length + 2,
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Padding(
-            padding: EdgeInsets.all(AppSizes.screenPadding),
-            child: SearchResultCountWidget(resultCount: hadiths.length),
+        if (state is SearchErrorState) {
+          return Center(
+            child: Padding(
+              padding: EdgeInsets.all(AppSizes.screenPadding),
+              child: Text(
+                AppStrings.of(context).somethingWentWrong,
+                style: AppStyles.normal.copyWith(color: context.themeColors.error),
+                textAlign: TextAlign.center,
+              ),
+            ),
           );
-        } else if (index > hadiths.length) {
-          return LoadedAllResultWidget(isHaveResult: index != 0);
-          // if (_isAllItemsLoaded) {
-          //   return LoadedAllResultWidget(isHaveResult: index != 0);
-          // } else {
-          //   return _buildLoaderIndicator();
-          // }
         }
-        var hadith = hadiths[index - 1];
-        return HadithCardItem(
-          index: index,
-          hadith: hadith,
-          hadithBookEntity: widget.hadithBookEntities.firstWhere((x) => x.id == hadith.bookId),
-          showBookTitle: true,
-          searchText: widget.searchText,
-          isPageView: false,
+
+        final loaded = state as SearchLoadedState;
+        final resolved = <(HadithEntity hadith, HadithBookEntity book)>[];
+        for (final info in loaded.items) {
+          final hadith = _hadithMap[info.cacheKey];
+          final book = _bookMap[info.bookId];
+          if (hadith != null && book != null) {
+            resolved.add((hadith, book));
+          }
+        }
+
+        return AppScrollbar(
+          controller: _scrollController,
+          child: ListView.builder(
+            controller: _scrollController,
+            physics: const BouncingScrollPhysics(),
+            itemCount: resolved.length + 2,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return Padding(
+                  padding: EdgeInsets.all(AppSizes.screenPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SearchResultCountWidget(resultCount: loaded.totalCount),
+                      if (loaded.usedSynonymExpansion && loaded.totalCount > 0) ...[
+                        SizedBox(height: AppSizes.xsmallSpace),
+                        Text(
+                          context.isArabicLang
+                              ? 'تم توسيع البحث ليشمل كلمات ذات صلة بالمعنى'
+                              : 'Expanded with related terms',
+                          style: AppStyles.small.copyWith(color: context.themeColors.primary),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              }
+
+              if (index == resolved.length + 1) {
+                if (loaded.isLoadingMore) {
+                  return Padding(
+                    padding: EdgeInsets.all(AppSizes.largeSpace),
+                    child: const Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (loaded.totalCount == 0) {
+                  return const SizedBox.shrink();
+                }
+                if (!loaded.hasMore) {
+                  return LoadedAllResultWidget(isHaveResult: resolved.isNotEmpty);
+                }
+                return const SizedBox(height: 24);
+              }
+
+              final pair = resolved[index - 1];
+              return HadithCardItem(
+                index: index,
+                hadith: pair.$1,
+                hadithBookEntity: pair.$2,
+                showBookTitle: true,
+                searchText: loaded.query,
+                highlightTerms: loaded.highlightTerms,
+                isPageView: false,
+              );
+            },
+          ),
         );
       },
     );
-  }
-
-  Widget buildLoaderIndicator() {
-    return const SizedBox();
-    // if (_isLoading && widget.showLoadingIndicator) {
-    //   return AppWaitDialog(
-    //     progressStream: _progressController.stream,
-    //   );
-    // } else {
-    //   return const SizedBox();
-    // }
-  }
-
-  bool checkIfSearchValid(HadithEntity hadith) {
-    return false;
-    // if (widget.searchText.isEmpty) return true;
-    // var searchHadithResultInfoModel = context.read<HadithViewCubit>().searchInTrie(widget.searchText);
-    // if (searchHadithResultInfoModel == null) return false;
-    // return searchHadithResultInfoModel.hadithIds.contains(hadith.id);
-
-    // bool isSearchValid = true;
-    // int? searchedNumber = int.tryParse(widget.searchText);
-    // if (searchedNumber != null) {
-    //   if (AppConstants.context.isArabicLang) {
-    //     isSearchValid = hadith.arabic.contains(widget.searchText) || searchedNumber == hadith.id;
-    //   } else {
-    //     isSearchValid = hadith.english.text.contains(widget.searchText) ||
-    //         hadith.english.narrator.contains(widget.searchText) ||
-    //         searchedNumber == hadith.id;
-    //   }
-    // } else {
-    //   if (AppConstants.context.isArabicLang) {
-    //     isSearchValid = hadith.arabic.removeTashkil.contains(widget.searchText.removeTashkil);
-    //   } else {
-    //     isSearchValid =
-    //         hadith.english.text.contains(widget.searchText) || hadith.english.narrator.contains(widget.searchText);
-    //   }
-    // }
-    // return isSearchValid;
   }
 }

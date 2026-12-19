@@ -11,6 +11,7 @@ class HadithContent extends StatefulWidget {
   final String content;
   final int maxLinesCount;
   final String searchText;
+  final List<String>? highlightTerms;
   final bool useReadMoreProp;
   final bool useSelectible;
   final bool isPageView;
@@ -18,6 +19,7 @@ class HadithContent extends StatefulWidget {
     super.key,
     required this.content,
     required this.searchText,
+    this.highlightTerms,
     required this.useReadMoreProp,
     required this.useSelectible,
     required this.isPageView,
@@ -105,14 +107,22 @@ class HadithContentState extends State<HadithContent> {
         final TextRange textRange = TextRange(start: 0, end: lastCharacterPosition.offset);
         wantedContent = textPainter.text!.toPlainText().substring(textRange.start, textRange.end);
         if (content.length > wantedContent.length) {
-          wantedContent = '${wantedContent.trimRight().substring(0, wantedContent.length - 15)} ....';
+          final safeEnd = (wantedContent.length - 15).clamp(0, wantedContent.length);
+          wantedContent = '${wantedContent.trimRight().substring(0, safeEnd)} ....';
         }
       }
     }
 
-    var highlightedTextStyle = normalTextStyle.copyWith(backgroundColor: context.themeColors.success.withOpacity(.2));
+    var highlightedTextStyle = normalTextStyle.copyWith(
+      backgroundColor: context.themeColors.success.withOpacity(context.isDark ? 0.35 : 0.25),
+      color: context.themeColors.onBackground,
+      fontWeight: FontWeight.w700,
+    );
 
-    List<String> words = searchWords.where((e) => e.isNotEmpty).toList();
+    final effectiveTerms = widget.highlightTerms != null && widget.highlightTerms!.isNotEmpty
+        ? widget.highlightTerms!
+        : searchWords;
+    List<String> words = effectiveTerms.where((e) => e.trim().isNotEmpty).toList();
 
     return AnimatedSize(
       duration: const Duration(milliseconds: 500),

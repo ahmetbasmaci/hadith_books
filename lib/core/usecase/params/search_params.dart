@@ -1,52 +1,37 @@
 import 'package:equatable/equatable.dart';
-import 'package:hadith_books/features/search/data/models/search_tire_node.dart';
 
 import '../../core.dart';
 
-class SearchParams implements Equatable {
-  final String sentence;
+class SearchParams extends Equatable {
   final List<HadithBooksEnum> hadithBookEnums;
-  SearchParams(this.hadithBookEnums, this.sentence);
-
-  @override
-  List<Object?> get props => [hadithBookEnums, sentence];
-
-  @override
-  bool get stringify => true;
-}
-
-class InitSearchTriaParams implements Equatable {
-  final HadithBooksEnum hadithBookEnum;
-  final String langCode;
-  InitSearchTriaParams(this.hadithBookEnum,this.langCode);
-
-  @override
-  List<Object?> get props => [hadithBookEnum,langCode];
-
-  @override
-  bool get stringify => true;
-}
-class InitAllSearchTriaParams implements Equatable {
-
-  final String langCode;
-  InitAllSearchTriaParams(this.langCode);
-
-  @override
-  List<Object?> get props => [langCode];
-
-  @override
-  bool get stringify => true;
-}
-
-class InsertAllToTriaParams implements Equatable {
-  final SearchHadithInfoModel searchHadithParameterInfoModel;
   final String sentence;
+  final String langCode;
+  final int? chapterId;
+  final Set<String>? allowedHadithKeys;
+  final int limit;
+  final int offset;
+  final bool includeSynonyms;
 
-  InsertAllToTriaParams(this.searchHadithParameterInfoModel, this.sentence);
+  const SearchParams({
+    required this.hadithBookEnums,
+    required this.sentence,
+    required this.langCode,
+    this.chapterId,
+    this.allowedHadithKeys,
+    this.limit = 20,
+    this.offset = 0,
+    this.includeSynonyms = true,
+  });
 
   @override
-  List<Object?> get props => [searchHadithParameterInfoModel, sentence];
-
-  @override
-  bool get stringify => true;
+  List<Object?> get props => [
+        hadithBookEnums,
+        sentence,
+        langCode,
+        chapterId,
+        allowedHadithKeys,
+        limit,
+        offset,
+        includeSynonyms,
+      ];
 }

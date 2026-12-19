@@ -12,6 +12,7 @@ class AppStorageKeys {
   static const String hadithViewType = 'hadithViewType';
   static const String hadithFontStyle = 'hadithFontStyle';
   static const String isTextsExpanded = 'isTextsExpanded';
+  static const String searchDbVersion = 'searchDbVersion';
 
   static String lastReadedHadithBook(HadithBooksEnum hadithBooksEnum) => 'lastReadedHadithBook_${hadithBooksEnum.name}';
   static String lastReadedHadithChapterIndex(HadithBooksEnum hadithBooksEnum) =>
