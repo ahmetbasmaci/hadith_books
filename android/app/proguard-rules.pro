@@ -9,9 +9,3 @@
 
 # Sqflite
 -keep class com.tekartik.sqflite.** { *; }
-
-# Sentry
--keep class io.sentry.** { *; }
--keepattributes LineNumberTable,SourceFile
--dontwarn org.slf4j.**
--dontwarn javax.**
