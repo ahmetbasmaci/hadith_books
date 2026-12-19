@@ -64,6 +64,7 @@ class SearchDataSource implements ISearchDataSource {
 
     final whereFilters = filters.join(' AND ');
 
+    // Numeric search -> instant indexed lookup by hadith_id
     if (numericCandidate != null) {
       return _searchByHadithNumber(
         db: db,
@@ -75,7 +76,8 @@ class SearchDataSource implements ISearchDataSource {
       );
     }
 
-    if (normalizedQuery.isEmpty) {
+    // Prevent runaway FTS4 prefix scans on single-character inputs (e.g. "ا" matching 46k rows)
+    if (normalizedQuery.length < 2) {
       return const SearchPageResult.empty();
     }
 
@@ -83,19 +85,23 @@ class SearchDataSource implements ISearchDataSource {
     final queryTokens = normalizedQuery.split(' ').where((t) => t.isNotEmpty).toList();
     if (queryTokens.isEmpty) return const SearchPageResult.empty();
 
+    // Skip single-letter-only token sets to avoid full-corpus lockups
+    final meaningfulTokens = queryTokens.where((t) => t.length >= 2).toList();
+    if (meaningfulTokens.isEmpty) return const SearchPageResult.empty();
+
     final expandedGroups = params.includeSynonyms
         ? await _loadSynonymExpansions(
             db: db,
             langCode: isArabic ? 'ar' : 'en',
             normalizedQuery: normalizedQuery,
-            queryTokens: queryTokens,
+            queryTokens: meaningfulTokens,
           )
         : <String>{};
 
-    final highlightTerms = <String>{...queryTokens, normalizedQuery};
-    final strictMatch = _buildFts4AndMatch(column, queryTokens);
+    final highlightTerms = <String>{...meaningfulTokens, normalizedQuery};
+    final strictMatch = _buildFts4AndMatch(column, meaningfulTokens);
 
-    // 1. Primary query: all query words present (prefix matching via FTS4)
+    // 1. Primary fast FTS4 query (LIMIT limit + 1 to detect hasMore WITHOUT expensive COUNT(*))
     var result = await _runFts4Query(
       db: db,
       matchExpression: strictMatch,
@@ -108,8 +114,8 @@ class SearchDataSource implements ISearchDataSource {
     );
 
     // 2. Meaning-assisted synonym expansion when results are sparse or none
-    if (params.includeSynonyms && expandedGroups.isNotEmpty && (result.totalCount < 5 || params.offset > 0)) {
-      final combinedTerms = <String>{...queryTokens, ...expandedGroups};
+    if (params.includeSynonyms && expandedGroups.isNotEmpty && (result.items.length < 5 && params.offset == 0)) {
+      final combinedTerms = <String>{...meaningfulTokens, ...expandedGroups};
       final broadenedMatch = _buildFts4OrMatch(column, combinedTerms);
       if (broadenedMatch.isNotEmpty) {
         final expandedResult = await _runFts4Query(
@@ -122,15 +128,15 @@ class SearchDataSource implements ISearchDataSource {
           highlightTerms: combinedTerms.toList(),
           usedSynonymExpansion: true,
         );
-        if (expandedResult.totalCount > result.totalCount) {
+        if (expandedResult.items.length > result.items.length) {
           result = expandedResult;
         }
       }
     }
 
-    // 3. Fallback: if multi-word AND returned 0 results, match any token via OR
-    if (result.totalCount == 0 && queryTokens.length > 1) {
-      final orTokensMatch = _buildFts4OrMatch(column, queryTokens.toSet());
+    // 3. Fallback: if multi-word AND returned 0 results, match any meaningful token via OR
+    if (result.items.isEmpty && params.offset == 0 && meaningfulTokens.length > 1) {
+      final orTokensMatch = _buildFts4OrMatch(column, meaningfulTokens.toSet());
       if (orTokensMatch.isNotEmpty) {
         result = await _runFts4Query(
           db: db,
@@ -139,7 +145,7 @@ class SearchDataSource implements ISearchDataSource {
           filterArgs: filterArgs,
           limit: params.limit,
           offset: params.offset,
-          highlightTerms: queryTokens,
+          highlightTerms: meaningfulTokens,
           usedSynonymExpansion: false,
         );
       }
@@ -156,13 +162,7 @@ class SearchDataSource implements ISearchDataSource {
     required int limit,
     required int offset,
   }) async {
-    final countRows = await db.rawQuery(
-      'SELECT COUNT(*) AS cnt FROM hadiths h WHERE h.hadith_id = ? AND $whereFilters',
-      [hadithNumber, ...filterArgs],
-    );
-    final totalCount = Sqflite.firstIntValue(countRows) ?? 0;
-    if (totalCount == 0) return const SearchPageResult.empty();
-
+    final fetchLimit = limit + 1;
     final rows = await db.rawQuery(
       '''
       SELECT h.book_id, h.chapter_id, h.hadith_id, h.arabic, h.english_narrator, h.english_text,
@@ -177,18 +177,22 @@ class SearchDataSource implements ISearchDataSource {
       ORDER BY h.book_id ASC, h.hadith_id ASC
       LIMIT ? OFFSET ?
       ''',
-      [hadithNumber, ...filterArgs, limit, offset],
+      [hadithNumber, ...filterArgs, fetchLimit, offset],
     );
 
-    final items = rows.map(SearchHadithInfoModel.fromDbRow).toList();
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.sublist(0, limit) : rows;
+    final items = pageRows.map(SearchHadithInfoModel.fromDbRow).toList();
     return SearchPageResult(
       items: items,
-      totalCount: totalCount,
+      totalCount: hasMore ? offset + items.length + 1 : offset + items.length,
       highlightTerms: [hadithNumber.toString()],
-      hasMore: offset + items.length < totalCount,
+      hasMore: hasMore,
     );
   }
 
+  /// Fast FTS4 lookup: avoids full-corpus `COUNT(*)` and avoids temp B-tree `ORDER BY` sorting.
+  /// `h.rowid` is pre-ordered by `(book_id, hadith_id)` during DB build.
   Future<SearchPageResult> _runFts4Query({
     required Database db,
     required String matchExpression,
@@ -199,18 +203,7 @@ class SearchDataSource implements ISearchDataSource {
     required List<String> highlightTerms,
     required bool usedSynonymExpansion,
   }) async {
-    final countRows = await db.rawQuery(
-      '''
-      SELECT COUNT(*) AS cnt
-      FROM hadiths_fts
-      JOIN hadiths h ON h.rowid = hadiths_fts.docid
-      WHERE hadiths_fts MATCH ? AND $whereFilters
-      ''',
-      [matchExpression, ...filterArgs],
-    );
-    final totalCount = Sqflite.firstIntValue(countRows) ?? 0;
-    if (totalCount == 0) return const SearchPageResult.empty();
-
+    final fetchLimit = limit + 1;
     final rows = await db.rawQuery(
       '''
       SELECT h.book_id, h.chapter_id, h.hadith_id, h.arabic, h.english_narrator, h.english_text,
@@ -223,18 +216,22 @@ class SearchDataSource implements ISearchDataSource {
       JOIN books b ON b.id = h.book_id
       LEFT JOIN chapters c ON c.book_id = h.book_id AND c.id = h.chapter_id
       WHERE hadiths_fts MATCH ? AND $whereFilters
-      ORDER BY h.book_id ASC, h.hadith_id ASC
       LIMIT ? OFFSET ?
       ''',
-      [matchExpression, ...filterArgs, limit, offset],
+      [matchExpression, ...filterArgs, fetchLimit, offset],
     );
 
-    final items = rows.map(SearchHadithInfoModel.fromDbRow).toList();
+    if (rows.isEmpty) return const SearchPageResult.empty();
+
+    final hasMore = rows.length > limit;
+    final pageRows = hasMore ? rows.sublist(0, limit) : rows;
+    final items = pageRows.map(SearchHadithInfoModel.fromDbRow).toList();
+
     return SearchPageResult(
       items: items,
-      totalCount: totalCount,
+      totalCount: hasMore ? offset + items.length + 1 : offset + items.length,
       highlightTerms: highlightTerms,
-      hasMore: offset + items.length < totalCount,
+      hasMore: hasMore,
       usedSynonymExpansion: usedSynonymExpansion,
     );
   }
@@ -262,13 +259,11 @@ class SearchDataSource implements ISearchDataSource {
     return rows.map((r) => (r['term'] as String?) ?? '').where((t) => t.isNotEmpty).toSet();
   }
 
-  /// FTS4 syntax: `col:tok1* col:tok2*` (space = AND, no outer quotes/parens).
   String _buildFts4AndMatch(String column, List<String> tokens) {
     final sanitized = tokens.map(_sanitizeToken).where((t) => t.isNotEmpty);
     return sanitized.map((t) => '$column:$t*').join(' ');
   }
 
-  /// FTS4 syntax: `col:tok1* OR col:tok2* OR "phrase"` (no outer parens around OR).
   String _buildFts4OrMatch(String column, Set<String> terms) {
     final parts = <String>[];
     for (final raw in terms) {
@@ -285,5 +280,6 @@ class SearchDataSource implements ISearchDataSource {
 
   String _sanitizeToken(String token) => token.replaceAll(RegExp(r'["*:()^{}\-]'), '').trim();
 
-  String _sanitizePhrase(String phrase) => phrase.replaceAll(RegExp(r'["*:()^{}\-]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  String _sanitizePhrase(String phrase) =>
+      phrase.replaceAll(RegExp(r'["*:()^{}\-]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 }

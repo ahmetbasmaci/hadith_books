@@ -64,7 +64,9 @@ class HadithCardItem extends StatelessWidget {
   }
 
   Widget _buildContainer(BuildContext context, {required Widget child}) {
-    final borderRadius = isPageView ? null : BorderRadius.circular(AppSizes.smallBorderRadius);
+    final borderRadius = isPageView ? null : BorderRadius.circular(AppSizes.smallBorderRadius + 4);
+    final isSearchCard = searchText.isNotEmpty && !isSearchedItemView && !isPageView;
+
     return Container(
       margin: _getContainerMargin(),
       decoration: _getContainerDecoration(context, borderRadius),
@@ -88,7 +90,7 @@ class HadithCardItem extends StatelessWidget {
                   );
                 },
           child: Padding(
-            padding: _getContainerPadding(),
+            padding: EdgeInsets.all(isSearchCard ? AppSizes.screenPadding : AppSizes.screenPadding),
             child: child,
           ),
         ),
@@ -97,47 +99,69 @@ class HadithCardItem extends StatelessWidget {
   }
 
   EdgeInsets? _getContainerMargin() {
-    return isPageView
-        ? null
-        : EdgeInsets.only(
-            left: AppSizes.smallScreenPadding * 2,
-            right: AppSizes.smallScreenPadding * 2,
-            bottom: isPageView ? 0 : AppSizes.screenPadding,
-            top: isPageView
-                ? 0
-                : index == 0
-                    ? AppSizes.screenPadding
-                    : 0,
-          );
-  }
-
-  EdgeInsets _getContainerPadding() {
-    return EdgeInsets.all(AppSizes.screenPadding);
+    if (isPageView) return null;
+    return EdgeInsets.only(
+      left: AppSizes.screenPadding,
+      right: AppSizes.screenPadding,
+      bottom: AppSizes.mediumSpace + 2,
+      top: index == 0 ? AppSizes.smallSpace : 0,
+    );
   }
 
   BoxDecoration _getContainerDecoration(BuildContext context, BorderRadius? borderRadius) {
+    final colors = context.themeColors;
+    final isDark = context.isDark;
     return BoxDecoration(
-      color: context.themeColors.surface,
+      color: colors.surface,
       borderRadius: borderRadius,
-      boxShadow: isPageView ? null : [AppShadows.hadithCard],
+      boxShadow: isPageView
+          ? null
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
       border: Border(
-        top: BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
-        left: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
-        right: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
-        bottom: isPageView ? BorderSide.none : BorderSide(color: context.themeColors.natural.withOpacity(0.45)),
+        top: BorderSide(color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16), width: 0.8),
+        left: isPageView ? BorderSide.none : BorderSide(color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16), width: 0.8),
+        right: isPageView ? BorderSide.none : BorderSide(color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16), width: 0.8),
+        bottom: isPageView ? BorderSide.none : BorderSide(color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16), width: 0.8),
       ),
     );
   }
 
   Widget _buildBody(BuildContext context, {ScrollController? scrollController}) {
+    final isSearchCard = searchText.isNotEmpty && !isSearchedItemView && !isPageView;
+
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildCardHeaderPart(context),
-        if (isPageView || searchText.isEmpty) _buildBookAndChapterNames(context, false),
-        const Divider(endIndent: 25, indent: 25),
-        _buildAuthor(context),
-        _buildHadithContent(),
+        if (isSearchCard) ...[
+          _buildSearchCardHeader(context),
+          Divider(
+            height: AppSizes.largeSpace + 4,
+            thickness: 0.7,
+            color: context.themeColors.natural.withValues(alpha: 0.2),
+          ),
+          _buildAuthor(context),
+          _buildHadithContent(),
+          SizedBox(height: AppSizes.mediumSpace),
+          _buildSearchCardFooter(context),
+        ] else ...[
+          _buildCardHeaderPart(context),
+          SizedBox(height: AppSizes.smallSpace),
+          _buildBookAndChapterNames(context),
+          Divider(
+            height: AppSizes.largeSpace + 4,
+            thickness: 0.7,
+            color: context.themeColors.natural.withValues(alpha: 0.2),
+          ),
+          _buildAuthor(context),
+          _buildHadithContent(),
+          if (isPageView) SizedBox(height: AppSizes.xxLargeSpace),
+        ],
       ],
     );
 
@@ -150,49 +174,129 @@ class HadithCardItem extends StatelessWidget {
     );
   }
 
+  Widget _buildSearchCardHeader(BuildContext context) {
+    final colors = context.themeColors;
+    final chapterTitle = HadithLocalizationHelper.getChapterTitle(
+      hadithBookEntity.chapters.firstWhere(
+        (element) => element.id == hadith.chapterId,
+        orElse: () => ChapterEntity.tempData(),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSizes.smallSpace + 2,
+                vertical: AppSizes.xsmallSpace - 1,
+              ),
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: context.isDark ? 0.2 : 0.1),
+                borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+              ),
+              child: Text(
+                HadithLocalizationHelper.getBookName(hadithBookEntity),
+                style: AppStyles.xSmall.bold.copyWith(color: colors.primary, height: 1.3),
+              ),
+            ),
+            const Spacer(),
+            if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
+          ],
+        ),
+        if (chapterTitle.isNotEmpty) ...[
+          SizedBox(height: AppSizes.xsmallSpace + 2),
+          Text(
+            chapterTitle,
+            style: AppStyles.small.copyWith(color: colors.natural, height: 1.4),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSearchCardFooter(BuildContext context) {
+    final colors = context.themeColors;
+    return Row(
+      children: [
+        FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
+        HorizontalSpace.small(),
+        CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+        HorizontalSpace.small(),
+        ShareButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+        const Spacer(),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.isArabicLang ? 'عرض الحديث' : 'Open',
+              style: AppStyles.xSmall.bold.copyWith(color: colors.secondary),
+            ),
+            SizedBox(width: AppSizes.xsmallSpace),
+            Icon(
+              context.isArabicLang ? Icons.arrow_back_ios_new_rounded : Icons.arrow_forward_ios_rounded,
+              size: 13,
+              color: colors.secondary,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildCardHeaderPart(BuildContext context) {
-    return searchText.isNotEmpty && !isSearchedItemView
-        ? _buildBookAndChapterNames(context, true)
-        : Row(
-            children: [
-              if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
-              const Spacer(),
-              FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
-              CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
-              ShareButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
-            ],
-          );
+    return Row(
+      children: [
+        if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
+        const Spacer(),
+        FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
+        HorizontalSpace.small(),
+        CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+        HorizontalSpace.small(),
+        ShareButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+      ],
+    );
   }
 
   Widget _buildAuthor(BuildContext context) {
-    return context.isArabicLang ? const SizedBox() : Text(hadith.english.narrator, style: AppStyles.normal.bold);
-  }
-
-  Padding _buildHadithContent() {
+    if (context.isArabicLang || hadith.english.narrator.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
     return Padding(
-      padding: EdgeInsets.only(top: AppSizes.mediumSpace),
-      child: BlocBuilder<ChangeHadithFontStyleCubit, ChangeHadithFontStyleState>(
-        builder: (context, fontState) {
-          return BlocBuilder<ChangeFontSizeSliderCubit, ChangeFontSizeSliderState>(
-            builder: (context, sizeState) {
-              return isTempData
-                  ? Text(HadithLocalizationHelper.getHadithText(hadith))
-                  : HadithContent(
-                      content: HadithLocalizationHelper.getHadithText(hadith),
-                      searchText: searchText,
-                      highlightTerms: highlightTerms,
-                      useReadMoreProp: !isPageView && searchText.isEmpty,
-                      useSelectible: isPageView || searchText.isEmpty,
-                      isPageView: isPageView,
-                    );
-            },
-          );
-        },
+      padding: EdgeInsets.only(bottom: AppSizes.smallSpace),
+      child: Text(
+        hadith.english.narrator,
+        style: AppStyles.small.bold.copyWith(color: context.themeColors.secondary, height: 1.5),
       ),
     );
   }
 
-  Widget _buildBookAndChapterNames(BuildContext context, bool includeHadithCount) {
+  Widget _buildHadithContent() {
+    return BlocBuilder<ChangeHadithFontStyleCubit, ChangeHadithFontStyleState>(
+      builder: (context, fontState) {
+        return BlocBuilder<ChangeFontSizeSliderCubit, ChangeFontSizeSliderState>(
+          builder: (context, sizeState) {
+            return isTempData
+                ? Text(HadithLocalizationHelper.getHadithText(hadith))
+                : HadithContent(
+                    content: HadithLocalizationHelper.getHadithText(hadith),
+                    searchText: searchText,
+                    highlightTerms: highlightTerms,
+                    useReadMoreProp: !isPageView && searchText.isEmpty,
+                    useSelectible: isPageView || searchText.isEmpty,
+                    isPageView: isPageView,
+                  );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildBookAndChapterNames(BuildContext context) {
     final chapterTitle = HadithLocalizationHelper.getChapterTitle(
       hadithBookEntity.chapters.firstWhere(
         (element) => element.id == hadith.chapterId,
@@ -202,20 +306,21 @@ class HadithCardItem extends StatelessWidget {
 
     return Row(
       children: <Widget>[
-        if (!isTempData && includeHadithCount)
-          HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
         Text(
-          '${HadithLocalizationHelper.getBookName(hadithBookEntity)} - ',
-          style: AppStyles.normal.bold,
+          HadithLocalizationHelper.getBookName(hadithBookEntity),
+          style: AppStyles.small.bold.copyWith(color: context.themeColors.primary, height: 1.4),
         ),
-        Expanded(
-          child: Text(
-            chapterTitle,
-            style: AppStyles.small.bold.natural,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        if (chapterTitle.isNotEmpty) ...[
+          Text('  •  ', style: AppStyles.small.copyWith(color: context.themeColors.natural)),
+          Expanded(
+            child: Text(
+              chapterTitle,
+              style: AppStyles.small.copyWith(color: context.themeColors.natural, height: 1.4),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }

@@ -31,13 +31,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "RemovedFromFavorite": MessageLookupByLibrary.simpleMessage(
       "Removed from favorite sucessfully",
     ),
-    "aboutApp": MessageLookupByLibrary.simpleMessage("About App"),
+    "aboutApp": MessageLookupByLibrary.simpleMessage("Contact Us"),
     "aboutAppDiscreption": MessageLookupByLibrary.simpleMessage(
       "The Hadith Encyclopedia application is a non-profit and completely free application that allows users to access more than 15 books of the Prophet\'s hadiths with ease and convenience. The application is characterized by its simple design and ease of use, which makes it the ideal choice for anyone who wants to read the Prophet’s hadiths anytime, anywhere.",
     ),
-    "aboutDeveloper": MessageLookupByLibrary.simpleMessage("About Developer"),
+    "aboutDeveloper": MessageLookupByLibrary.simpleMessage("Support Team"),
     "aboutDeveloperDiscreption": MessageLookupByLibrary.simpleMessage(
-      "I am a software engineer who strives to develop innovative applications that provide free services to Muslims around the world, with a focus on facilitating the learning of the Prophet’s hadiths and enhancing access to Islamic knowledge. My work aims to connect Muslims with their religion more effectively by designing easy-to-use, high-quality programs that contribute to the dissemination of knowledge.",
+      "Contact the Hadith Encyclopedia support team for any questions, suggestions, or feedback to help us serve readers better.",
     ),
     "abudawudBookDescription": MessageLookupByLibrary.simpleMessage(
       "will add soon..",
@@ -76,9 +76,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "alnawawiName": MessageLookupByLibrary.simpleMessage(
       "Imam Yahya ibn Sharaf al-Nawawi",
     ),
-    "appDeveloper": MessageLookupByLibrary.simpleMessage("About App"),
+    "appDeveloper": MessageLookupByLibrary.simpleMessage("Contact Us"),
     "appDeveloperDiscreption": MessageLookupByLibrary.simpleMessage(
-      "Please if you have any questions or suggestions, do not hesitate to contact me.",
+      "Contact the Hadith Encyclopedia support team if you have any questions or suggestions.",
     ),
     "appDiscreption": MessageLookupByLibrary.simpleMessage(
       "Pray for the beloved",
@@ -130,8 +130,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Imam Abu Muhammad Abd al-Rahman ibn Abd Allah ibn al-Darimi",
     ),
     "dark": MessageLookupByLibrary.simpleMessage("Dark"),
-    "emailMessage": MessageLookupByLibrary.simpleMessage("Hello Ahmed,\n"),
-    "emailTitle": MessageLookupByLibrary.simpleMessage("Note About Hadith App"),
+    "emailMessage": MessageLookupByLibrary.simpleMessage("Hello Hadith Encyclopedia Support Team,\n"),
+    "emailTitle": MessageLookupByLibrary.simpleMessage("Hadith Encyclopedia Support Message"),
     "errorTryAgain": MessageLookupByLibrary.simpleMessage("Error!!, Try Again"),
     "favorite": MessageLookupByLibrary.simpleMessage("Favorite"),
     "fontSize": MessageLookupByLibrary.simpleMessage("Font Size"),

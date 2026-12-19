@@ -17,7 +17,7 @@ abstract class AppStyles {
   static TextStyle get hadithContentFontStyle => TextStyle(
         fontFamily: AppConstants.context.read<ChangeHadithFontStyleCubit>().state.hadithFontStyleEnum.name,
         fontSize: AppConstants.context.read<ChangeFontSizeSliderCubit>().state.fontSize,
-        height: 1.75,
+        height: AppConstants.context.isArabicLang ? 1.85 : 1.6,
       );
   static TextStyle get _defaultFontStyle => TextStyle(
         fontFamily: AppFontsEnum.uthmanic.name,
