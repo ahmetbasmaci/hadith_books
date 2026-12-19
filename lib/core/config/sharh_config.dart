@@ -33,7 +33,7 @@ class SharhConfig {
 
   static const String baseUrl = String.fromEnvironment(
     'SHARH_BASE_URL',
-    defaultValue: 'https://raw.githubusercontent.com/msh3ban74/mishkat-data/main',
+    defaultValue: 'https://raw.githubusercontent.com/ahmetbasmaci/hadith_sharh_data/main',
   );
 
   static const String databaseFileName = 'hadith_sharh.db';
