@@ -25,36 +25,33 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
-    // _initData();
-
+    _initData();
     _setAnimationTimers();
   }
 
-  Future<void> _initData()async {
-   await  InjectionManager.instance.appInitializationCubit.initializeApp();
+  Future<void> _initData() async {
+    await InjectionManager.instance.appInitializationCubit.initializeApp();
   }
 
   void _setAnimationTimers() {
-    Timer(const Duration(milliseconds: 100), () {
+    Timer(const Duration(milliseconds: 50), () {
       if (mounted) {
         setState(() => _a = true);
       }
     });
-    Timer(const Duration(milliseconds: 1300), () {
+    Timer(const Duration(milliseconds: 350), () {
       if (mounted) {
         setState(() => _b = true);
       }
     });
-    Timer(const Duration(milliseconds: 1700), () {
+    Timer(const Duration(milliseconds: 600), () {
       if (mounted) {
         setState(() => _d = true);
       }
     });
-    Timer(const Duration(milliseconds: 3400), ()async {
+    Timer(const Duration(milliseconds: 1200), () {
       if (mounted) {
-        //setState(() => _c = true);
         _animationEnded = true;
-        await _initData();
         _checkIfInitEndedToNavigatePage();
       }
     });

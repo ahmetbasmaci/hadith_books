@@ -169,18 +169,33 @@ class SearchCubit extends Cubit<SearchState> {
   }
 
   //! Search pages
+  Future<void> showSearchPageByBookEnums(List<HadithBooksEnum> bookEnums) async {
+    if (bookEnums.isEmpty) return;
+
+    await _showSearchPage(
+      hadithBookEntities: const [],
+      selectedBookEnums: bookEnums,
+    );
+  }
+
   Future<void> showSearchPageBook(HadithBookEntity hadithBook) async {
-    await _showSearchPage(hadithBookEntities: [hadithBook]);
+    final bookEnum = HadithBooksEnum.values.firstWhere((e) => e.bookId == hadithBook.id);
+    await _showSearchPage(
+      hadithBookEntities: [hadithBook],
+      selectedBookEnums: [bookEnum],
+    );
   }
 
   Future<void> showSearchPageChapter(HadithBookEntity hadithBook, int chapterId) async {
     if (hadithBook.hadiths.isEmpty || hadithBook.chapters.isEmpty || chapterId == 0) return;
 
+    final bookEnum = HadithBooksEnum.values.firstWhere((e) => e.bookId == hadithBook.id);
     final hadithBookCloned = hadithBook.clone();
     hadithBookCloned.hadiths.removeWhere((e) => e.chapterId != chapterId);
 
     await _showSearchPage(
       hadithBookEntities: [hadithBookCloned],
+      selectedBookEnums: [bookEnum],
       chapterId: chapterId,
     );
   }
@@ -192,9 +207,13 @@ class SearchCubit extends Cubit<SearchState> {
       for (final book in hadithBookEntities)
         for (final h in book.hadiths) '${h.bookId}_${h.id}',
     };
+    final bookEnums = hadithBookEntities
+        .map((b) => HadithBooksEnum.values.firstWhere((e) => e.bookId == b.id))
+        .toList();
 
     await _showSearchPage(
       hadithBookEntities: hadithBookEntities,
+      selectedBookEnums: bookEnums,
       allowedHadithKeys: allowedKeys,
     );
   }
@@ -202,17 +221,24 @@ class SearchCubit extends Cubit<SearchState> {
   Future<void> showSearchPageMultibleBooks(List<HadithBookEntity> hadithBookEntities) async {
     if (hadithBookEntities.isEmpty) return;
 
-    await _showSearchPage(hadithBookEntities: hadithBookEntities);
+    final bookEnums = hadithBookEntities
+        .map((b) => HadithBooksEnum.values.firstWhere((e) => e.bookId == b.id))
+        .toList();
+
+    await _showSearchPage(
+      hadithBookEntities: hadithBookEntities,
+      selectedBookEnums: bookEnums,
+    );
   }
 
   Future<void> _showSearchPage({
     required List<HadithBookEntity> hadithBookEntities,
+    required List<HadithBooksEnum> selectedBookEnums,
     int? chapterId,
     Set<String>? allowedHadithKeys,
   }) async {
-    if (hadithBookEntities.isEmpty) return;
+    if (selectedBookEnums.isEmpty) return;
 
-    // Warm up SQLite FTS5 DB while user opens search UI
     unawaited(warmUp());
 
     await showSearch(
@@ -220,6 +246,7 @@ class SearchCubit extends Cubit<SearchState> {
       delegate: AppSearchDelegate(
         child: (query) => HadithViewSearchBodyPart(
           hadithBookEntities: hadithBookEntities,
+          selectedBookEnums: selectedBookEnums,
           searchText: query,
           chapterId: chapterId,
           allowedHadithKeys: allowedHadithKeys,

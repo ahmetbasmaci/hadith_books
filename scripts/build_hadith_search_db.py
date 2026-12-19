@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """
-Builds a pre-indexed SQLite FTS5 search database from assets/database/books/*.json.gz
+Builds a unified SQLite + FTS4 database from assets/database/books/*.json.gz
 and writes it as assets/database/hadith_search.db.gz (plus prints benchmark & size stats).
 
-Features:
-- External-content FTS5 index (no duplicate text storage) with unicode61 tokenizer.
-- Full Arabic normalization: strips tashkeel, tatweel, Quranic marks, punctuation;
-  unifies alef forms (أ إ آ ٱ -> ا), taa marbuta (ة -> ه), alef maqsura (ى -> ي),
-  hamza carriers (ؤ ئ -> ء or normalized).
-- Lowercase normalization for English narrator + text.
-- Built-in offline synonym/concept groups table (`synonyms`) for lightweight
-  meaning-based query expansion alongside bm25 relevance ranking.
+Why FTS4 instead of FTS5?
+- Android's built-in system SQLite (used by sqflite on Xiaomi HyperOS / Android 16
+  and many OEM ROMs) does NOT include the FTS5 module (`no such module: fts5`).
+- FTS4 IS compiled into 100% of Android (API 11+) and iOS SQLite builds.
+
+Unified schema (SCHEMA_VERSION = 2):
+- `books`: book metadata (zero JSON parsing on app startup or book open)
+- `chapters`: chapter titles per book
+- `hadiths`: full Arabic & English narrator/text stored ONCE
+- `hadiths_fts`: contentless FTS4 index on normalized Arabic & English text
+- `synonyms`: offline Arabic & English concept groups for meaning-assisted search
 """
 
 import gzip
 import json
-import os
 import re
 import sqlite3
 import sys
@@ -27,9 +29,8 @@ BOOKS_DIR = ROOT / "assets" / "database" / "books"
 OUT_DB = ROOT / "assets" / "database" / "hadith_search.db"
 OUT_DB_GZ = ROOT / "assets" / "database" / "hadith_search.db.gz"
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
-# Unicode ranges to strip: tashkeel, Quranic annotations, tatweel, directional marks
 STRIP_CHARS_RE = re.compile(
     "["
     "\u0610-\u061A"
@@ -72,8 +73,6 @@ def normalize_english(text: str) -> str:
     return MULTI_SPACE_RE.sub(" ", s).strip()
 
 
-# Lightweight offline synonym/concept groups for meaning-based query expansion.
-# Stored in SQLite so the Flutter app can expand user queries without ML models.
 ARABIC_SYNONYM_GROUPS = [
     ["بر الوالدين", "الوالدين", "ابويه", "والديه", "امه", "ابيه", "عقوق"],
     ["الصلاة", "صلاه", "ركوع", "سجود", "تسليم", "وضوء", "طهاره"],
@@ -149,7 +148,7 @@ def build_database() -> None:
     cur = conn.cursor()
 
     cur.executescript(
-        f"""
+        """
         PRAGMA journal_mode = OFF;
         PRAGMA synchronous = OFF;
         PRAGMA page_size = 4096;
@@ -159,22 +158,41 @@ def build_database() -> None:
             value TEXT NOT NULL
         );
 
+        CREATE TABLE books (
+            id INTEGER PRIMARY KEY,
+            auther_id INTEGER NOT NULL,
+            length INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL
+        );
+
+        CREATE TABLE chapters (
+            book_id INTEGER NOT NULL,
+            id INTEGER NOT NULL,
+            arabic TEXT NOT NULL,
+            english TEXT NOT NULL,
+            PRIMARY KEY (book_id, id)
+        );
+
         CREATE TABLE hadiths (
             rowid INTEGER PRIMARY KEY,
             book_id INTEGER NOT NULL,
             chapter_id INTEGER NOT NULL,
-            hadith_id INTEGER NOT NULL
+            hadith_id INTEGER NOT NULL,
+            arabic TEXT NOT NULL,
+            english_narrator TEXT NOT NULL,
+            english_text TEXT NOT NULL
         );
 
         CREATE INDEX idx_hadiths_book_id ON hadiths(book_id, hadith_id);
         CREATE INDEX idx_hadiths_book_chapter ON hadiths(book_id, chapter_id, hadith_id);
         CREATE INDEX idx_hadiths_number ON hadiths(hadith_id);
 
-        CREATE VIRTUAL TABLE hadiths_fts USING fts5(
+        CREATE VIRTUAL TABLE hadiths_fts USING fts4(
             arabic_norm,
             english_norm,
-            content='',
-            tokenize='unicode61 remove_diacritics 2'
+            content="",
+            tokenize=unicode61
         );
 
         CREATE TABLE synonyms (
@@ -188,48 +206,76 @@ def build_database() -> None:
         """
     )
 
-    total_hadiths = 0
-    meta_rows = []
+    book_rows = []
+    chapter_rows = []
+    hadith_rows = []
     fts_rows = []
     rowid = 1
+    total_hadiths = 0
 
     for book_file in book_files:
         with gzip.open(book_file, "rt", encoding="utf-8") as fh:
             data = json.load(fh)
 
         book_id = int(data["id"])
+        meta = data.get("metadata") or {}
+        book_rows.append(
+            (
+                book_id,
+                int(meta.get("autherId", 0)),
+                int(meta.get("length", len(data.get("hadiths", [])))),
+                str(meta.get("name") or ""),
+                str(meta.get("description") or ""),
+            )
+        )
+
+        for ch in data.get("chapters", []):
+            chapter_rows.append(
+                (
+                    int(ch.get("bookId", book_id)),
+                    int(ch.get("id", 0)),
+                    str(ch.get("arabic") or ""),
+                    str(ch.get("english") or ""),
+                )
+            )
+
         for h in data.get("hadiths", []):
-            h_id = int(h.get("id", 0))
+            h_id = int(h.get("idInBook") or h.get("id") or 0)
             chapter_id = int(h.get("chapterId", 0))
-            arabic = h.get("arabic") or ""
+            arabic = str(h.get("arabic") or "")
             en = h.get("english") or {}
-            en_combined = f"{en.get('narrator') or ''} {en.get('text') or ''}".strip()
+            en_narrator = str(en.get("narrator") or "")
+            en_text = str(en.get("text") or "")
+            en_combined = f"{en_narrator} {en_text}".strip()
 
             ar_norm = normalize_arabic(arabic)
             en_norm = normalize_english(en_combined)
 
-            meta_rows.append((rowid, book_id, chapter_id, h_id))
+            hadith_rows.append((rowid, book_id, chapter_id, h_id, arabic, en_narrator, en_text))
             fts_rows.append((rowid, ar_norm, en_norm))
             rowid += 1
             total_hadiths += 1
 
     cur.executemany(
-        """
-        INSERT INTO hadiths (rowid, book_id, chapter_id, hadith_id)
-        VALUES (?, ?, ?, ?)
-        """,
-        meta_rows,
+        "INSERT INTO books (id, auther_id, length, name, description) VALUES (?, ?, ?, ?, ?)",
+        book_rows,
     )
-
+    cur.executemany(
+        "INSERT INTO chapters (book_id, id, arabic, english) VALUES (?, ?, ?, ?)",
+        chapter_rows,
+    )
     cur.executemany(
         """
-        INSERT INTO hadiths_fts (rowid, arabic_norm, english_norm)
-        VALUES (?, ?, ?)
+        INSERT INTO hadiths (rowid, book_id, chapter_id, hadith_id, arabic, english_narrator, english_text)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
+        hadith_rows,
+    )
+    cur.executemany(
+        "INSERT INTO hadiths_fts (docid, arabic_norm, english_norm) VALUES (?, ?, ?)",
         fts_rows,
     )
 
-    # Populate offline synonym groups
     syn_rows = []
     for gid, group in enumerate(ARABIC_SYNONYM_GROUPS, start=1):
         seen = set()
@@ -261,67 +307,71 @@ def build_database() -> None:
     )
 
     conn.commit()
+    cur.execute("INSERT INTO hadiths_fts(hadiths_fts) VALUES('optimize')")
+    conn.commit()
+    cur.execute("VACUUM")
 
-    # Run quick benchmark queries before optimizing/closing
+    # Benchmark FTS4 queries
     t0 = time.time()
     r1 = cur.execute(
         """
-        SELECT h.book_id, h.chapter_id, h.hadith_id, bm25(hadiths_fts) AS rank
+        SELECT h.book_id, h.chapter_id, h.hadith_id
         FROM hadiths_fts
-        JOIN hadiths h ON h.rowid = hadiths_fts.rowid
-        WHERE hadiths_fts MATCH 'arabic_norm : "الاعمال"'
-        ORDER BY rank
+        JOIN hadiths h ON h.rowid = hadiths_fts.docid
+        WHERE hadiths_fts MATCH ?
         LIMIT 20
-        """
+        """,
+        ("arabic_norm:الاعمال*",),
     ).fetchall()
     t1 = time.time()
 
     r2 = cur.execute(
         """
-        SELECT h.book_id, h.chapter_id, h.hadith_id, bm25(hadiths_fts) AS rank
+        SELECT h.book_id, h.chapter_id, h.hadith_id
         FROM hadiths_fts
-        JOIN hadiths h ON h.rowid = hadiths_fts.rowid
-        WHERE hadiths_fts MATCH 'arabic_norm : "انما" "الاعمال"'
-        ORDER BY rank
+        JOIN hadiths h ON h.rowid = hadiths_fts.docid
+        WHERE hadiths_fts MATCH ?
         LIMIT 20
-        """
+        """,
+        ("arabic_norm:انما* arabic_norm:الاعمال*",),
     ).fetchall()
     t2 = time.time()
 
     r3 = cur.execute(
         """
-        SELECT h.book_id, h.chapter_id, h.hadith_id, bm25(hadiths_fts) AS rank
+        SELECT h.book_id, h.chapter_id, h.hadith_id
         FROM hadiths_fts
-        JOIN hadiths h ON h.rowid = hadiths_fts.rowid
-        WHERE hadiths_fts MATCH 'english_norm : intentions'
-        ORDER BY rank
+        JOIN hadiths h ON h.rowid = hadiths_fts.docid
+        WHERE hadiths_fts MATCH ?
         LIMIT 20
-        """
+        """,
+        ("english_norm:intentions*",),
     ).fetchall()
     t3 = time.time()
 
-    cur.execute("INSERT INTO hadiths_fts(hadiths_fts) VALUES('optimize')")
-    conn.commit()
-    cur.execute("VACUUM")
+    t4 = time.time()
+    r4 = cur.execute(
+        "SELECT hadith_id, chapter_id, book_id, arabic, english_narrator, english_text FROM hadiths WHERE book_id = 1 ORDER BY hadith_id"
+    ).fetchall()
+    t5 = time.time()
+
     conn.close()
 
-    # Compress with maximum gzip level for app asset bundle
     with open(OUT_DB, "rb") as f_in, gzip.open(OUT_DB_GZ, "wb", compresslevel=9) as f_out:
         f_out.writelines(f_in)
 
     raw_mb = OUT_DB.stat().st_size / (1024 * 1024)
     gz_mb = OUT_DB_GZ.stat().st_size / (1024 * 1024)
-
-    # Keep only the compressed asset in assets/database/
     OUT_DB.unlink()
 
     elapsed = time.time() - start
-    print(f"Built {OUT_DB_GZ.name} in {elapsed:.2f}s")
-    print(f"Total books: {len(book_files)} | Total hadiths: {total_hadiths}")
+    print(f"Built {OUT_DB_GZ.name} (schema v{SCHEMA_VERSION}, FTS4) in {elapsed:.2f}s")
+    print(f"Books: {len(book_rows)} | Chapters: {len(chapter_rows)} | Hadiths: {total_hadiths}")
     print(f"Raw DB size: {raw_mb:.2f} MB | Gzipped asset size: {gz_mb:.2f} MB")
-    print(f"Query 'الاعمال': {len(r1)} rows in {(t1 - t0) * 1000:.2f} ms")
-    print(f"Query 'انما الاعمال': {len(r2)} rows in {(t2 - t1) * 1000:.2f} ms")
-    print(f"Query 'intentions': {len(r3)} rows in {(t3 - t2) * 1000:.2f} ms")
+    print(f"FTS4 'الاعمال': {len(r1)} rows in {(t1 - t0) * 1000:.2f} ms")
+    print(f"FTS4 'انما الاعمال': {len(r2)} rows in {(t2 - t1) * 1000:.2f} ms")
+    print(f"FTS4 'intentions': {len(r3)} rows in {(t3 - t2) * 1000:.2f} ms")
+    print(f"Full Bukhari load ({len(r4)} rows): {(t5 - t4) * 1000:.2f} ms")
 
 
 if __name__ == "__main__":

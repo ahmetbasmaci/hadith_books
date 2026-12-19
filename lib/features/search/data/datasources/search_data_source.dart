@@ -41,7 +41,6 @@ class SearchDataSource implements ISearchDataSource {
       filterArgs.add(params.chapterId);
     }
 
-    // Optional restriction for favorite search (small set of bookId_hadithId keys)
     if (params.allowedHadithKeys != null) {
       if (params.allowedHadithKeys!.isEmpty) {
         return const SearchPageResult.empty();
@@ -65,7 +64,6 @@ class SearchDataSource implements ISearchDataSource {
 
     final whereFilters = filters.join(' AND ');
 
-    // Pure numeric search -> fast indexed lookup by hadith_id
     if (numericCandidate != null) {
       return _searchByHadithNumber(
         db: db,
@@ -85,7 +83,6 @@ class SearchDataSource implements ISearchDataSource {
     final queryTokens = normalizedQuery.split(' ').where((t) => t.isNotEmpty).toList();
     if (queryTokens.isEmpty) return const SearchPageResult.empty();
 
-    // Expand offline synonym / concept groups for meaning-assisted search
     final expandedGroups = params.includeSynonyms
         ? await _loadSynonymExpansions(
             db: db,
@@ -95,13 +92,13 @@ class SearchDataSource implements ISearchDataSource {
           )
         : <String>{};
 
-    final baseMatch = _buildStrictFtsMatch(column, queryTokens);
     final highlightTerms = <String>{...queryTokens, normalizedQuery};
+    final strictMatch = _buildFts4AndMatch(column, queryTokens);
 
-    // 1. Primary query: exact + prefix match ranked by bm25
-    var result = await _runFtsQuery(
+    // 1. Primary query: all query words present (prefix matching via FTS4)
+    var result = await _runFts4Query(
       db: db,
-      matchExpression: baseMatch,
+      matchExpression: strictMatch,
       whereFilters: whereFilters,
       filterArgs: filterArgs,
       limit: params.limit,
@@ -110,39 +107,42 @@ class SearchDataSource implements ISearchDataSource {
       usedSynonymExpansion: false,
     );
 
-    // 2. If meaning/synonym expansion found related terms and primary results are empty or sparse,
-    //    run the broadened OR query so users discover conceptually related hadiths too.
+    // 2. Meaning-assisted synonym expansion when results are sparse or none
     if (params.includeSynonyms && expandedGroups.isNotEmpty && (result.totalCount < 5 || params.offset > 0)) {
       final combinedTerms = <String>{...queryTokens, ...expandedGroups};
-      final broadenedMatch = _buildBroadenedFtsMatch(column, normalizedQuery, combinedTerms);
-      final expandedResult = await _runFtsQuery(
-        db: db,
-        matchExpression: broadenedMatch,
-        whereFilters: whereFilters,
-        filterArgs: filterArgs,
-        limit: params.limit,
-        offset: params.offset,
-        highlightTerms: combinedTerms.toList(),
-        usedSynonymExpansion: true,
-      );
-      if (expandedResult.totalCount > result.totalCount) {
-        result = expandedResult;
+      final broadenedMatch = _buildFts4OrMatch(column, combinedTerms);
+      if (broadenedMatch.isNotEmpty) {
+        final expandedResult = await _runFts4Query(
+          db: db,
+          matchExpression: broadenedMatch,
+          whereFilters: whereFilters,
+          filterArgs: filterArgs,
+          limit: params.limit,
+          offset: params.offset,
+          highlightTerms: combinedTerms.toList(),
+          usedSynonymExpansion: true,
+        );
+        if (expandedResult.totalCount > result.totalCount) {
+          result = expandedResult;
+        }
       }
     }
 
-    // 3. Fallback: if multi-word strict AND returned 0 results, try OR across tokens
+    // 3. Fallback: if multi-word AND returned 0 results, match any token via OR
     if (result.totalCount == 0 && queryTokens.length > 1) {
-      final orTokensMatch = _buildOrTokensFtsMatch(column, queryTokens);
-      result = await _runFtsQuery(
-        db: db,
-        matchExpression: orTokensMatch,
-        whereFilters: whereFilters,
-        filterArgs: filterArgs,
-        limit: params.limit,
-        offset: params.offset,
-        highlightTerms: queryTokens,
-        usedSynonymExpansion: false,
-      );
+      final orTokensMatch = _buildFts4OrMatch(column, queryTokens.toSet());
+      if (orTokensMatch.isNotEmpty) {
+        result = await _runFts4Query(
+          db: db,
+          matchExpression: orTokensMatch,
+          whereFilters: whereFilters,
+          filterArgs: filterArgs,
+          limit: params.limit,
+          offset: params.offset,
+          highlightTerms: queryTokens,
+          usedSynonymExpansion: false,
+        );
+      }
     }
 
     return result;
@@ -165,8 +165,14 @@ class SearchDataSource implements ISearchDataSource {
 
     final rows = await db.rawQuery(
       '''
-      SELECT h.book_id, h.chapter_id, h.hadith_id, 0.0 AS rank
+      SELECT h.book_id, h.chapter_id, h.hadith_id, h.arabic, h.english_narrator, h.english_text,
+             b.name AS book_name,
+             COALESCE(c.arabic, '') AS chapter_arabic,
+             COALESCE(c.english, '') AS chapter_english,
+             0.0 AS rank
       FROM hadiths h
+      JOIN books b ON b.id = h.book_id
+      LEFT JOIN chapters c ON c.book_id = h.book_id AND c.id = h.chapter_id
       WHERE h.hadith_id = ? AND $whereFilters
       ORDER BY h.book_id ASC, h.hadith_id ASC
       LIMIT ? OFFSET ?
@@ -183,7 +189,7 @@ class SearchDataSource implements ISearchDataSource {
     );
   }
 
-  Future<SearchPageResult> _runFtsQuery({
+  Future<SearchPageResult> _runFts4Query({
     required Database db,
     required String matchExpression,
     required String whereFilters,
@@ -197,7 +203,7 @@ class SearchDataSource implements ISearchDataSource {
       '''
       SELECT COUNT(*) AS cnt
       FROM hadiths_fts
-      JOIN hadiths h ON h.rowid = hadiths_fts.rowid
+      JOIN hadiths h ON h.rowid = hadiths_fts.docid
       WHERE hadiths_fts MATCH ? AND $whereFilters
       ''',
       [matchExpression, ...filterArgs],
@@ -207,11 +213,17 @@ class SearchDataSource implements ISearchDataSource {
 
     final rows = await db.rawQuery(
       '''
-      SELECT h.book_id, h.chapter_id, h.hadith_id, bm25(hadiths_fts) AS rank
+      SELECT h.book_id, h.chapter_id, h.hadith_id, h.arabic, h.english_narrator, h.english_text,
+             b.name AS book_name,
+             COALESCE(c.arabic, '') AS chapter_arabic,
+             COALESCE(c.english, '') AS chapter_english,
+             0.0 AS rank
       FROM hadiths_fts
-      JOIN hadiths h ON h.rowid = hadiths_fts.rowid
+      JOIN hadiths h ON h.rowid = hadiths_fts.docid
+      JOIN books b ON b.id = h.book_id
+      LEFT JOIN chapters c ON c.book_id = h.book_id AND c.id = h.chapter_id
       WHERE hadiths_fts MATCH ? AND $whereFilters
-      ORDER BY rank ASC, h.book_id ASC, h.hadith_id ASC
+      ORDER BY h.book_id ASC, h.hadith_id ASC
       LIMIT ? OFFSET ?
       ''',
       [matchExpression, ...filterArgs, limit, offset],
@@ -250,31 +262,28 @@ class SearchDataSource implements ISearchDataSource {
     return rows.map((r) => (r['term'] as String?) ?? '').where((t) => t.isNotEmpty).toSet();
   }
 
-  String _escapeFtsToken(String token) => token.replaceAll('"', '""');
-
-  String _buildStrictFtsMatch(String column, List<String> tokens) {
-    final parts = tokens.map((t) => '"${_escapeFtsToken(t)}"*').join(' ');
-    return '$column : $parts';
+  /// FTS4 syntax: `col:tok1* col:tok2*` (space = AND, no outer quotes/parens).
+  String _buildFts4AndMatch(String column, List<String> tokens) {
+    final sanitized = tokens.map(_sanitizeToken).where((t) => t.isNotEmpty);
+    return sanitized.map((t) => '$column:$t*').join(' ');
   }
 
-  String _buildOrTokensFtsMatch(String column, List<String> tokens) {
-    final parts = tokens.map((t) => '"${_escapeFtsToken(t)}"*').join(' OR ');
-    return '$column : ($parts)';
-  }
-
-  String _buildBroadenedFtsMatch(String column, String fullQuery, Set<String> terms) {
-    final orParts = <String>[];
-    if (fullQuery.contains(' ')) {
-      orParts.add('"${_escapeFtsToken(fullQuery)}"');
-    }
-    for (final term in terms) {
-      if (term.isEmpty) continue;
-      if (term.contains(' ')) {
-        orParts.add('"${_escapeFtsToken(term)}"');
+  /// FTS4 syntax: `col:tok1* OR col:tok2* OR "phrase"` (no outer parens around OR).
+  String _buildFts4OrMatch(String column, Set<String> terms) {
+    final parts = <String>[];
+    for (final raw in terms) {
+      final cleaned = _sanitizePhrase(raw);
+      if (cleaned.isEmpty) continue;
+      if (cleaned.contains(' ')) {
+        parts.add('"$cleaned"');
       } else {
-        orParts.add('"${_escapeFtsToken(term)}"*');
+        parts.add('$column:$cleaned*');
       }
     }
-    return '$column : (${orParts.join(' OR ')})';
+    return parts.join(' OR ');
   }
+
+  String _sanitizeToken(String token) => token.replaceAll(RegExp(r'["*:()^{}\-]'), '').trim();
+
+  String _sanitizePhrase(String phrase) => phrase.replaceAll(RegExp(r'["*:()^{}\-]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 }

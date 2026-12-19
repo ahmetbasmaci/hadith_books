@@ -12,53 +12,105 @@ abstract class IHadithBookDataSource {
 class HadithBookDataSource extends IHadithBookDataSource {
   final IJsonService _jsonService;
   final ILocalStorage _localStorage;
+  final ISearchDatabaseManager _databaseManager;
 
-  HadithBookDataSource(this._jsonService, this._localStorage);
+  HadithBookDataSource(this._jsonService, this._localStorage, this._databaseManager);
 
-  final List<HadithBookEntity> _allHadithBookEntitys = [];
+  final Map<int, HadithBookEntity> _bookCache = {};
   final List<Auther> _authers = [];
 
   @override
   Future<HadithBookEntity> getHadithBook(HadithBooksEnum hadithBookEnum) async {
-    //check if the book is already loaded
-    if (_allHadithBookEntitys.any((element) => element.id == hadithBookEnum.bookId)) {
-      var hadithBook = _allHadithBookEntitys.firstWhere((element) => element.id == hadithBookEnum.bookId);
-      return hadithBook.clone();
-    }
+    final cached = _bookCache[hadithBookEnum.bookId];
+    if (cached != null) return cached.clone();
 
-    //read the book from the json file
-    final data = await _jsonService.readCompressedJson(hadithBookEnum.bookJsonPath);
-    var hadithBook = HadithBookEntity.fromJson(data);
+    final start = PrinterHelper.printStartTimer('loadBookSql_${hadithBookEnum.name}');
+    final db = await _databaseManager.database;
 
-    _allHadithBookEntitys.add(hadithBook);
+    final results = await Future.wait([
+      db.query(
+        'books',
+        where: 'id = ?',
+        whereArgs: [hadithBookEnum.bookId],
+        limit: 1,
+      ),
+      db.query(
+        'chapters',
+        where: 'book_id = ?',
+        whereArgs: [hadithBookEnum.bookId],
+        orderBy: 'id ASC',
+      ),
+      db.query(
+        'hadiths',
+        columns: ['hadith_id', 'chapter_id', 'book_id', 'arabic', 'english_narrator', 'english_text'],
+        where: 'book_id = ?',
+        whereArgs: [hadithBookEnum.bookId],
+        orderBy: 'hadith_id ASC',
+      ),
+    ]);
 
-    return hadithBook.clone();
+    final bookRows = results[0];
+    final chapterRows = results[1];
+    final hadithRows = results[2];
+
+    final bookRow = bookRows.isNotEmpty ? bookRows.first : null;
+    final metadata = MetadataEntity(
+      autherId: (bookRow?['auther_id'] as num?)?.toInt() ?? 0,
+      length: (bookRow?['length'] as num?)?.toInt() ?? hadithRows.length,
+      name: (bookRow?['name'] as String?) ?? hadithBookEnum.name,
+      description: (bookRow?['description'] as String?) ?? '',
+    );
+
+    final chapters = [
+      for (final row in chapterRows)
+        ChapterEntity(
+          id: (row['id'] as num?)?.toInt() ?? 0,
+          bookId: (row['book_id'] as num?)?.toInt() ?? hadithBookEnum.bookId,
+          arabic: (row['arabic'] as String?) ?? '',
+          english: (row['english'] as String?) ?? '',
+        ),
+    ];
+
+    final hadiths = [
+      for (final row in hadithRows)
+        HadithEntity(
+          id: (row['hadith_id'] as num?)?.toInt() ?? 0,
+          chapterId: (row['chapter_id'] as num?)?.toInt() ?? 0,
+          bookId: (row['book_id'] as num?)?.toInt() ?? hadithBookEnum.bookId,
+          arabic: (row['arabic'] as String?) ?? '',
+          english: HadithEnglishInfo(
+            narrator: (row['english_narrator'] as String?) ?? '',
+            text: (row['english_text'] as String?) ?? '',
+          ),
+        ),
+    ];
+
+    final book = HadithBookEntity(
+      id: hadithBookEnum.bookId,
+      metadata: metadata,
+      chapters: chapters,
+      hadiths: hadiths,
+    );
+
+    _bookCache[hadithBookEnum.bookId] = book;
+    PrinterHelper.printEndTimer('loadBookSql_${hadithBookEnum.name}', start);
+    return book.clone();
   }
 
   @override
   Future<List<HadithBookEntity>> getAllHadithBook() async {
-    if (_allHadithBookEntitys.length == HadithBooksEnum.values.length) {
-      return <HadithBookEntity>[..._allHadithBookEntitys];
+    if (_bookCache.length == HadithBooksEnum.values.length) {
+      return _bookCache.values.toList();
     }
 
     await _initHadithBooks();
-
-    return <HadithBookEntity>[..._allHadithBookEntitys];
+    return _bookCache.values.toList();
   }
 
   Future<void> _initHadithBooks() async {
-    var start = PrinterHelper.printStartTimer('getAllHadithBook');
-
-    // Create a list of Futures, each representing the loading of one JSON file
-    List<Future<HadithBookEntity>> futures = [];
-    for (var element in HadithBooksEnum.values) {
-      if (_allHadithBookEntitys.any((e) => e.id == element.bookId)) continue;
-      futures.add(getHadithBook(element));
-    }
-
-    // Wait for all Futures to complete concurrently
-    await Future.wait(futures);
-
+    final start = PrinterHelper.printStartTimer('getAllHadithBook');
+    final missing = HadithBooksEnum.values.where((e) => !_bookCache.containsKey(e.bookId)).toList();
+    await Future.wait(missing.map(getHadithBook));
     PrinterHelper.printEndTimer('getAllHadithBook', start);
   }
 
@@ -66,14 +118,11 @@ class HadithBookDataSource extends IHadithBookDataSource {
   Future<List<Auther>> getAllAuthers() async {
     if (_authers.isNotEmpty) return _authers;
 
-    var start = PrinterHelper.printStartTimer('getAllAuthers');
-
-    var data = (await _jsonService.readJson(AppJsonPaths.authers)) as List<dynamic>;
-
-    for (var element in data) {
+    final start = PrinterHelper.printStartTimer('getAllAuthers');
+    final data = (await _jsonService.readJson(AppJsonPaths.authers)) as List<dynamic>;
+    for (final element in data) {
       _authers.add(Auther.fromJson(element));
     }
-
     PrinterHelper.printEndTimer('getAllAuthers', start);
     return _authers;
   }
@@ -83,7 +132,7 @@ class HadithBookDataSource extends IHadithBookDataSource {
     if (_authers.isEmpty) {
       await getAllAuthers();
     }
-    return _authers.firstWhere((element) => element.id == autherId);
+    return _authers.firstWhere((element) => element.id == autherId, orElse: Auther.empty);
   }
 
   @override

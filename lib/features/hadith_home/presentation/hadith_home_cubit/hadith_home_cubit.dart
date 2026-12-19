@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,10 +30,9 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   ) : super(HadithHomeInitial());
 
   Future<void> init() async {
-    await Future.wait([
-      _initAllAuthers(),
-      _searchCubit.warmUp(),
-    ]);
+    // Non-blocking warm-up so home screen opens immediately
+    unawaited(_searchCubit.warmUp());
+    await _initAllAuthers();
   }
 
   //! Hadiths Books
@@ -46,17 +47,8 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   }
 
   Future<List<HadithBookEntity>> getHadithBooks(List<HadithBooksEnum> hadithBookEnums) async {
-    List<HadithBookEntity> allHadithBookEntitys = [];
-
-    await Future.wait(
-      hadithBookEnums.map(
-        (e) async {
-          final result = await getHadithBook(e);
-          allHadithBookEntitys.add(result);
-        },
-      ),
-    );
-    return allHadithBookEntitys;
+    final results = await Future.wait(hadithBookEnums.map(getHadithBook));
+    return results;
   }
 
   Future<void> getAllHadithBooksIfNeeded() async {
@@ -85,7 +77,11 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
 
   //! HadithBookFullModel
   Future<HadithBookFullModel> getHadithBookFullModel(HadithBooksEnum hadithBooksEnum) async {
-    final hadithBook = await getHadithBook(hadithBooksEnum);
+    final results = await Future.wait([
+      getHadithBook(hadithBooksEnum),
+      _initAllAuthers(),
+    ]);
+    final hadithBook = results[0] as HadithBookEntity;
     final auther = await getAutherById(hadithBook.metadata.autherId);
     return HadithBookFullModel(
       auther: auther,
@@ -93,7 +89,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     );
   }
 
-  //! Search
+  //! Search (zero pre-loading — opens instantly and queries SQLite FTS4 directly)
   Future<void> searchBtnPressed() async {
     _hadithSearchFilterCubit.getSavedSelectedHadithsInSearchList();
 
@@ -115,8 +111,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   }
 
   Future<void> searchInHoleBooks(List<HadithBooksEnum> selectedHadithBookEnums) async {
-    final selectedBooks = await getHadithBooks(selectedHadithBookEnums);
-    await _searchCubit.showSearchPageMultibleBooks(selectedBooks);
+    await _searchCubit.showSearchPageByBookEnums(selectedHadithBookEnums);
   }
 
   //! Read from storage

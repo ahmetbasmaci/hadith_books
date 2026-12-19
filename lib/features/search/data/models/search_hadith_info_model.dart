@@ -1,22 +1,54 @@
+import '../../../features.dart';
+
 class SearchHadithInfoModel {
   final int bookId;
   final int chapterId;
   final int hadithId;
   final double rank;
+  final HadithEntity? hadith;
+  final String bookName;
+  final String chapterArabic;
+  final String chapterEnglish;
 
   const SearchHadithInfoModel({
     this.bookId = 0,
     this.chapterId = 0,
     this.hadithId = 0,
     this.rank = 0.0,
+    this.hadith,
+    this.bookName = '',
+    this.chapterArabic = '',
+    this.chapterEnglish = '',
   });
 
   factory SearchHadithInfoModel.fromDbRow(Map<String, dynamic> row) {
+    final bookId = (row['book_id'] as num?)?.toInt() ?? 0;
+    final chapterId = (row['chapter_id'] as num?)?.toInt() ?? 0;
+    final hadithId = (row['hadith_id'] as num?)?.toInt() ?? 0;
+
+    HadithEntity? hadith;
+    if (row.containsKey('arabic')) {
+      hadith = HadithEntity(
+        id: hadithId,
+        chapterId: chapterId,
+        bookId: bookId,
+        arabic: (row['arabic'] as String?) ?? '',
+        english: HadithEnglishInfo(
+          narrator: (row['english_narrator'] as String?) ?? '',
+          text: (row['english_text'] as String?) ?? '',
+        ),
+      );
+    }
+
     return SearchHadithInfoModel(
-      bookId: (row['book_id'] as num?)?.toInt() ?? 0,
-      chapterId: (row['chapter_id'] as num?)?.toInt() ?? 0,
-      hadithId: (row['hadith_id'] as num?)?.toInt() ?? 0,
+      bookId: bookId,
+      chapterId: chapterId,
+      hadithId: hadithId,
       rank: (row['rank'] as num?)?.toDouble() ?? 0.0,
+      hadith: hadith,
+      bookName: (row['book_name'] as String?) ?? '',
+      chapterArabic: (row['chapter_arabic'] as String?) ?? '',
+      chapterEnglish: (row['chapter_english'] as String?) ?? '',
     );
   }
 

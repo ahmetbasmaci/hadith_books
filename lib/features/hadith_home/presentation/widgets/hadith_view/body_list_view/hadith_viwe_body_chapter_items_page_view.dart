@@ -12,42 +12,51 @@ class HadithViweBodyChapterItemsPageView extends StatelessWidget {
   final HadithBookEntity hadithBookEntity;
   final int chapterId;
   final bool? showBookTitle;
+
   @override
   Widget build(BuildContext context) {
-    //var hadiths = hadithBookEntity.hadiths.where((element) => element.chapterId == chapterId).toList();
-    var hadiths = hadithBookEntity.hadiths.toList();
+    final hadiths = hadithBookEntity.hadiths;
+    if (hadiths.isEmpty) return const SizedBox.shrink();
+
+    final viewCubit = context.read<HadithViewCubit>();
+
     return Column(
       children: [
         BlocBuilder<HadithViewCubit, HadithViewState>(
+          buildWhen: (prev, curr) {
+            if (prev is HadithViewLoaded && curr is HadithViewLoaded) {
+              return prev.pageIndex != curr.pageIndex;
+            }
+            return true;
+          },
           builder: (context, state) {
             return Align(
               alignment: Alignment.topCenter,
               child: HadithViewPageSliderContainer(
-                startIndex: hadiths[0].id.toDouble(),
+                startIndex: hadiths.first.id.toDouble(),
                 endIndex: hadiths.length.toDouble(),
               ),
             );
           },
         ),
-        Flexible(
-          child: PageView(
-            controller: context.read<HadithViewCubit>().hadithPageViewController,
+        Expanded(
+          child: PageView.builder(
+            controller: viewCubit.hadithPageViewController,
+            itemCount: hadiths.length,
+            allowImplicitScrolling: false,
             onPageChanged: (int index) {
-              var hadith = hadiths[index];
-              if (hadith.chapterId != chapterId) {
-                context.read<HadithViewCubit>().updateSelectedChapter(hadith.chapterId, false);
-              }
+              viewCubit.onPageChanged(index, hadithBookEntity);
             },
-            children: List.generate(
-              hadiths.length,
-              (int index) => HadithCardItem(
+            itemBuilder: (BuildContext context, int index) {
+              return HadithCardItem(
+                key: ValueKey('hadith_${hadithBookEntity.id}_${hadiths[index].id}'),
                 index: index,
                 hadith: hadiths[index],
                 hadithBookEntity: hadithBookEntity,
                 showBookTitle: showBookTitle,
                 isPageView: true,
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],

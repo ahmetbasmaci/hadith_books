@@ -1,6 +1,8 @@
+import 'dart:async';
+
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:equatable/equatable.dart';
 import 'package:hadith_books/core/core.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -21,81 +23,102 @@ class HadithViewCubit extends Cubit<HadithViewState> {
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   final TextEditingController hadithPageTexyEditCtr = TextEditingController();
 
+  Timer? _saveDebounceTimer;
+  int _lastSavedPageIndex = -1;
+  HadithBooksEnum? _activeBookEnum;
+
   Future<void> init(HadithBooksEnum hadithBooksEnum) async {
+    _activeBookEnum = hadithBooksEnum;
     emit(HadithViewLoading());
 
-    //to show loading part
-    await Future.delayed(Duration(milliseconds: 200));
-
     _setListeners(hadithBooksEnum);
+    unawaited(_searchCubit.warmUp());
+    unawaited(_saveLastReadedHadithBook(hadithBooksEnum));
 
-    Future.microtask(() => _searchCubit.warmUp());
-
-    _saveLastReadedHadithBook(hadithBooksEnum);
-
+    await updateBookEntityToUi(hadithBooksEnum);
     _updateHadithScrollCtrToSavedIndex(hadithBooksEnum);
-
-    updateBookEntityToUi(hadithBooksEnum);
   }
 
   void _setListeners(HadithBooksEnum hadithBooksEnum) {
-    chapterItemPositionsListener.itemPositions.addListener(
-      () {
-        final visibleItems = chapterItemPositionsListener.itemPositions.value;
+    chapterItemPositionsListener.itemPositions.addListener(() {
+      final visibleItems = chapterItemPositionsListener.itemPositions.value;
+      if (visibleItems.isEmpty) return;
+      final firstIndex = visibleItems.first.index;
+      if (firstIndex != _lastSavedPageIndex) {
+        _lastSavedPageIndex = firstIndex;
+        _scheduleSaveScrollInfo(hadithBooksEnum, firstIndex);
+      }
+    });
+  }
 
-        // Get the first visible item index
-        if (visibleItems.isNotEmpty) _saveHadithScrollInfo(hadithBooksEnum, visibleItems.first.index);
-      },
-    );
-    hadithPageViewController.addListener(
-      () {
-        //check if page is int
-        if (hadithPageViewController.page!.round() == hadithPageViewController.page) {
-          int page = int.parse(hadithPageViewController.page!.toStringAsFixed(0));
-          _saveHadithScrollInfo(hadithBooksEnum, page);
-          hadithPageTexyEditCtr.text = '${page + 1}';
-          if (state is HadithViewLoaded) {
-            emit((state as HadithViewLoaded).copyWith(pageIndex: page));
-          }
-        }
-      },
-    );
+  /// Called once per page snap from `PageView.builder(onPageChanged: ...)`.
+  void onPageChanged(int index, HadithBookEntity hadithBookEntity) {
+    if (isClosed) return;
+    final current = state;
+    if (current is! HadithViewLoaded) return;
+
+    final bookEnum = _activeBookEnum ??
+        HadithBooksEnum.values.firstWhere((x) => x.bookId == hadithBookEntity.id);
+
+    hadithPageTexyEditCtr.text = '${index + 1}';
+
+    final hadith = hadithBookEntity.hadiths[index];
+    final nextChapterId = hadith.chapterId;
+    final chapterChanged = nextChapterId != current.selectedChapterId;
+
+    if (chapterChanged) {
+      unawaited(_saveLastReadedHadithChapter(bookEnum, nextChapterId));
+    }
+
+    if (index != _lastSavedPageIndex) {
+      _lastSavedPageIndex = index;
+      _scheduleSaveScrollInfo(bookEnum, index);
+    }
+
+    if (current.pageIndex != index || chapterChanged) {
+      emit(current.copyWith(pageIndex: index, selectedChapterId: nextChapterId));
+    }
+  }
+
+  void _scheduleSaveScrollInfo(HadithBooksEnum hadithBooksEnum, int index) {
+    _saveDebounceTimer?.cancel();
+    _saveDebounceTimer = Timer(const Duration(milliseconds: 350), () {
+      _saveHadithScrollInfo(hadithBooksEnum, index);
+    });
   }
 
   void updateHadithPage(int page) {
+    if (!hadithPageViewController.hasClients) return;
     hadithPageViewController.jumpToPage(page);
   }
 
   void scrollChapterControlerToSavedIndex(HadithBookEntity hadithBookEntity, int selectedChapterId) {
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) {
-        if (chapterItemScrollController.isAttached) {
-          int index = hadithBookEntity.chapters
-              .indexOf(hadithBookEntity.chapters.firstWhere((chapter) => chapter.id == selectedChapterId));
-          _scrollChapterCtr(index);
-        }
-      },
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!chapterItemScrollController.isAttached) return;
+      final index = hadithBookEntity.chapters.indexWhere((chapter) => chapter.id == selectedChapterId);
+      if (index >= 0) {
+        _scrollChapterCtr(index);
+      }
+    });
   }
 
   Future<void> updateSelectedChapter(int chapterId, bool isClickedFromDrawer) async {
     if (state is! HadithViewLoaded) return;
-    var hadithBookFullModel = (state as HadithViewLoaded).hadithBookFullModel;
-    var hadithBooksEnum = HadithBooksEnum.values.firstWhere((x) => x.bookId == hadithBookFullModel.hadithBook.id);
+    final loaded = state as HadithViewLoaded;
+    final hadithBookFullModel = loaded.hadithBookFullModel;
+    final hadithBooksEnum =
+        HadithBooksEnum.values.firstWhere((x) => x.bookId == hadithBookFullModel.hadithBook.id);
 
-    //save last readed chapter
-    _saveLastReadedHadithChapter(hadithBooksEnum, chapterId);
+    unawaited(_saveLastReadedHadithChapter(hadithBooksEnum, chapterId));
+    emit(loaded.copyWith(selectedChapterId: chapterId));
 
-    emit((state as HadithViewLoaded).copyWith(selectedChapterId: chapterId));
-
-    //scroll to selected chapter and save data if clicked from drawer button
     if (isClickedFromDrawer) {
-      var index = hadithBookFullModel.hadithBook.hadiths.firstWhere((x) => x.chapterId == chapterId).id;
-
-      _scrollHadithCtr(index - 1);
-
-      _saveLastReadedHadithId(hadithBooksEnum, 0);
-
+      final targetIndex =
+          hadithBookFullModel.hadithBook.hadiths.indexWhere((x) => x.chapterId == chapterId);
+      if (targetIndex >= 0) {
+        _scrollHadithCtr(targetIndex);
+        _scheduleSaveScrollInfo(hadithBooksEnum, targetIndex);
+      }
       NavigatorHelper.pop();
     }
   }
@@ -104,7 +127,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
     if (hadithItemScrollController.isAttached) {
       hadithItemScrollController.jumpTo(index: index);
     }
-    //chekc if hadithPageViewController is attached
     if (hadithPageViewController.hasClients) {
       hadithPageViewController.jumpToPage(index);
     }
@@ -116,31 +138,50 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
   //! Read from local storage
   void _updateHadithScrollCtrToSavedIndex(HadithBooksEnum hadithBooksEnum) {
-    int lastReadedHadithItemIndex =
+    final lastReadedHadithItemIndex =
         _localStorage.read<int>(AppStorageKeys.lastReadedHadithItemIndex(hadithBooksEnum)) ?? 0;
+    _lastSavedPageIndex = lastReadedHadithItemIndex;
 
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) {
-        _scrollHadithCtr(lastReadedHadithItemIndex);
-      },
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (isClosed) return;
+      if (state is HadithViewLoaded) {
+        final maxIndex = (state as HadithViewLoaded).hadithBookFullModel.hadithBook.hadiths.length - 1;
+        if (maxIndex >= 0) {
+          final safeIndex = lastReadedHadithItemIndex.clamp(0, maxIndex);
+          _scrollHadithCtr(safeIndex);
+          hadithPageTexyEditCtr.text = '${safeIndex + 1}';
+        }
+      }
+    });
   }
 
   Future<void> updateBookEntityToUi(HadithBooksEnum hadithBooksEnum) async {
+    final hadithBookFullModel = await _hadithHomeCubit.getHadithBookFullModel(hadithBooksEnum);
     if (isClosed) return;
 
-    var hadithBookFullModel = await _hadithHomeCubit.getHadithBookFullModel(hadithBooksEnum);
+    final lastReadedChapterId =
+        _localStorage.read<int>(AppStorageKeys.lastReadedHadithChapterIndex(hadithBooksEnum)) ??
+            hadithBookFullModel.hadithBook.chapters.first.id;
+    final lastReadedIndex =
+        _localStorage.read<int>(AppStorageKeys.lastReadedHadithItemIndex(hadithBooksEnum)) ?? 0;
+    final maxIndex = hadithBookFullModel.hadithBook.hadiths.length - 1;
+    final safeIndex = maxIndex >= 0 ? lastReadedIndex.clamp(0, maxIndex) : 0;
 
-    int lastReadedChapterId = _localStorage.read<int>(AppStorageKeys.lastReadedHadithChapterIndex(hadithBooksEnum)) ??
-        hadithBookFullModel.hadithBook.chapters.first.id;
-
-    emit(HadithViewLoaded(hadithBookFullModel, lastReadedChapterId));
+    emit(
+      HadithViewLoaded(
+        hadithBookFullModel,
+        lastReadedChapterId,
+        safeIndex,
+      ),
+    );
   }
 
   //!Save to local storage
   Future<void> _saveHadithScrollInfo(HadithBooksEnum hadithBooksEnum, int index) async {
-    _saveLastReadedHadithId(hadithBooksEnum, index);
-    _saveHadithScrollCurrentIndex(hadithBooksEnum, index);
+    await Future.wait([
+      _saveLastReadedHadithId(hadithBooksEnum, index),
+      _saveHadithScrollCurrentIndex(hadithBooksEnum, index),
+    ]);
   }
 
   Future<void> _saveHadithScrollCurrentIndex(HadithBooksEnum hadithBooksEnum, int index) async {
@@ -149,9 +190,9 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
   Future<void> _saveLastReadedHadithId(HadithBooksEnum hadithBooksEnum, int index) async {
     if (state is! HadithViewLoaded) return;
-
-    var hadith = (state as HadithViewLoaded).hadithBookFullModel.hadithBook.hadiths.toList()[index];
-    await _localStorage.write(AppStorageKeys.lastReadedHadithItemId(hadithBooksEnum), hadith.id);
+    final hadiths = (state as HadithViewLoaded).hadithBookFullModel.hadithBook.hadiths;
+    if (index < 0 || index >= hadiths.length) return;
+    await _localStorage.write(AppStorageKeys.lastReadedHadithItemId(hadithBooksEnum), hadiths[index].id);
   }
 
   Future<void> _saveLastReadedHadithBook(HadithBooksEnum hadithBooksEnum) async {
@@ -164,9 +205,7 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
   @override
   Future<void> close() {
-    // hadithItemScrollController.dispose();
-    // chapterItemScrollController.dispose();
-    // chapterItemPositionsListener.dispose();
+    _saveDebounceTimer?.cancel();
     hadithPageViewController.dispose();
     hadithPageTexyEditCtr.dispose();
     return super.close();
