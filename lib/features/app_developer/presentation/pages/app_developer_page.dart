@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
@@ -24,14 +24,9 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
     return ['Suggestion', 'Bug Report', 'General Inquiry'];
   }
 
-  Future<void> _openWhatsApp() async {
-    final phone = AppConstants.developerWhatsapp.replaceAll(RegExp(r'[^0-9]'), '');
-    final uri = Uri.parse('https://wa.me/$phone');
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      PrinterHelper.printError('WhatsApp launch error: $e');
-    }
+  void _copyEmail(BuildContext context) {
+    Clipboard.setData(const ClipboardData(text: AppConstants.developerEmail));
+    ToatsHelper.success(AppStrings.of(context).copiedToClipboard);
   }
 
   void _submit(BuildContext context) {
@@ -266,47 +261,56 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
 
             VerticalSpace.large(),
 
-            // Direct contact options
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => cubit.sendMessageToDb(topic: topics[_selectedTopicIndex]),
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: AppSizes.mediumSpace + 2),
-                      side: BorderSide(color: colors.secondary.withValues(alpha: 0.45)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
-                      ),
-                      foregroundColor: colors.secondary,
+            // Direct email contact card
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSizes.mediumSpace,
+                vertical: AppSizes.smallSpace + 2,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppSizes.borderRadius),
+                border: Border.all(color: colors.secondary.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: colors.secondary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    icon: const Icon(Icons.email_outlined, size: 20),
-                    label: Text(
-                      isArabic ? 'البريد الإلكتروني' : 'Email',
-                      style: AppStyles.small.bold,
+                    child: Icon(Icons.email_outlined, color: colors.secondary, size: 22),
+                  ),
+                  HorizontalSpace.medium(),
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => cubit.sendMessageToDb(topic: topics[_selectedTopicIndex]),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isArabic ? 'البريد الإلكتروني المباشر' : 'Direct Email',
+                            style: AppStyles.xSmall.bold.copyWith(color: colors.natural),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            AppConstants.developerEmail,
+                            style: AppStyles.small.bold.copyWith(color: colors.secondary),
+                            textDirection: TextDirection.ltr,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                HorizontalSpace.medium(),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _openWhatsApp,
-                    style: OutlinedButton.styleFrom(
-                      padding: EdgeInsets.symmetric(vertical: AppSizes.mediumSpace + 2),
-                      side: BorderSide(color: colors.success.withValues(alpha: 0.5)),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
-                      ),
-                      foregroundColor: colors.success,
-                    ),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
-                    label: Text(
-                      isArabic ? 'واتساب' : 'WhatsApp',
-                      style: AppStyles.small.bold,
-                    ),
+                  IconButton(
+                    tooltip: AppStrings.of(context).copiedToClipboard,
+                    onPressed: () => _copyEmail(context),
+                    icon: Icon(Icons.copy_rounded, color: colors.natural, size: 20),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         );

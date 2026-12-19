@@ -25,11 +25,11 @@ class MessageLookup extends MessageLookupByLibrary {
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
     "AddedToFavorite": MessageLookupByLibrary.simpleMessage(
-      "Added to favoritesucessfully",
+      "Added to favorites successfully",
     ),
     "FontType": MessageLookupByLibrary.simpleMessage("Font Type"),
     "RemovedFromFavorite": MessageLookupByLibrary.simpleMessage(
-      "Removed from favorite sucessfully",
+      "Removed from favorites successfully",
     ),
     "aboutApp": MessageLookupByLibrary.simpleMessage("Contact Us"),
     "aboutAppDiscreption": MessageLookupByLibrary.simpleMessage(
@@ -132,7 +132,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "dark": MessageLookupByLibrary.simpleMessage("Dark"),
     "emailMessage": MessageLookupByLibrary.simpleMessage("Hello Hadith Encyclopedia Support Team,\n"),
     "emailTitle": MessageLookupByLibrary.simpleMessage("Hadith Encyclopedia Support Message"),
-    "errorTryAgain": MessageLookupByLibrary.simpleMessage("Error!!, Try Again"),
+    "errorTryAgain": MessageLookupByLibrary.simpleMessage("Error, please try again"),
     "favorite": MessageLookupByLibrary.simpleMessage("Favorite"),
     "fontSize": MessageLookupByLibrary.simpleMessage("Font Size"),
     "fontSizeSubtitle": MessageLookupByLibrary.simpleMessage(
@@ -145,7 +145,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "hadithNumber": MessageLookupByLibrary.simpleMessage("Hadith Number"),
     "hadithViewType": MessageLookupByLibrary.simpleMessage("Hadith View Type"),
     "hadithsCount": MessageLookupByLibrary.simpleMessage("Hadiths Count"),
-    "howAreWe": MessageLookupByLibrary.simpleMessage("How are we?"),
+    "howAreWe": MessageLookupByLibrary.simpleMessage("Who are we?"),
     "ibnhijrDescription": MessageLookupByLibrary.simpleMessage(
       "Imam Ahmad ibn Ali ibn Hajar al-Asqalani. He was born in Ascalon (in present-day Palestine) in 773 AH. He began collecting hadiths at a young age and traveled to many countries to gather authentic hadiths. His most famous work is \'Bulugh al-Maram\', which is considered one of the most important books in hadith. He passed away in 852 AH. Imam Ibn Hajar grew up in a scholarly environment as his father was a well-known scholar in Ascalon. After his father\'s death, his mother took care of his upbringing and ensured his education. Ibn Hajar memorized the Quran at a young age and then moved on to study hadith. At the age of twenty, he embarked on his scholarly journey to Mecca to perform Hajj, where he began collecting hadiths. He then traveled to many countries such as Iraq, Egypt, and the Levant to gather hadiths from scholars. Ibn Hajar had a strong memory and an exceptional ability to memorize, which helped him in collecting and classifying hadiths. He was keen on verifying the authenticity of hadiths by studying the chain of narrators and ensuring their reliability and accuracy. \'Bulugh al-Maram\' is his most famous work, containing over 1500 hadiths. This book is considered a fundamental reference in the science of hadith and is studied worldwide. In addition to \'Bulugh al-Maram\', Imam Ibn Hajar wrote many other books such as \'Fath al-Bari\' and \'Al-Isabah fi Tamyiz al-Sahabah\'. Ibn Hajar was known for his high morals and great humility, and he was keen on spreading knowledge and teaching people. He passed away in 852 AH in Cairo and was buried there. Imam Ibn Hajar is considered a symbol of knowledge and piety and is celebrated in the Islamic world as one of the greatest hadith scholars.",
     ),
@@ -217,17 +217,17 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "noAds": MessageLookupByLibrary.simpleMessage("No Ads"),
     "noAdsDiscreption": MessageLookupByLibrary.simpleMessage(
-      "This App Complatly free and allows you to read all books without any ads, which makes it easy for you to read without any distractions.",
+      "This app is completely free and allows you to read all books without any ads, making it easy to read without distractions.",
     ),
     "noResultsFounded": MessageLookupByLibrary.simpleMessage(
-      "No Results Founded",
+      "No Results Found",
     ),
     "noorehira": MessageLookupByLibrary.simpleMessage("noorehira"),
     "ofTheBookHaveBeenReaded": MessageLookupByLibrary.simpleMessage(
-      "Of The Book Have Been Readed",
+      "of the book read",
     ),
     "openFavoritePageNote": MessageLookupByLibrary.simpleMessage(
-      "Opening favorite page mey take time to load data for first time...",
+      "Opening the favorites page may take a moment to load data the first time...",
     ),
     "orByWhatsapp": MessageLookupByLibrary.simpleMessage("or by WhatsApp"),
     "pleaseSelectAtLeastOneBook": MessageLookupByLibrary.simpleMessage(
@@ -273,7 +273,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Select Books to Search in",
     ),
     "selectignMultibleBooksNote": MessageLookupByLibrary.simpleMessage(
-      "Note that selecting multiple books mey take some time to load",
+      "Note that selecting multiple books may take some time to load",
     ),
     "sendMessageToUs": MessageLookupByLibrary.simpleMessage(
       "Send Message To Us",
