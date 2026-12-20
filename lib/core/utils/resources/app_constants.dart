@@ -5,6 +5,7 @@ class AppConstants {
   AppConstants._();
   static const String developerEmail = 'hadithencylopedias@gmail.com';
   static const String appLink = 'https://play.google.com/store/apps/details?id=com.ahmet.hadithBooks';
+  static const String privacyPolicyUrl = 'https://github.com/ahmetbasmaci/privacy-policy/blob/main/privacy-policy-template';
 
   static GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>(); // Create a key to can open drawer
   static GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
