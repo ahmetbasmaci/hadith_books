@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/core.dart';
 import '../../../../src/app_router.dart';
@@ -30,6 +31,8 @@ class SettingsPage extends StatelessWidget {
           _hadithViewType(),
           VerticalSpace.small(),
           const ChangeFontSizeListTile(useShasow: true),
+          VerticalSpace.small(),
+          _privacyPolicyCard(context),
         ],
       ),
     );
@@ -83,6 +86,37 @@ class SettingsPage extends StatelessWidget {
         }
         return const SizedBox.shrink();
       },
+    );
+  }
+
+  Widget _privacyPolicyCard(BuildContext context) {
+    final colors = context.themeColors;
+    final isArabic = context.isArabicLang;
+
+    return Card(
+      elevation: 3,
+      child: ListTile(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius)),
+        tileColor: colors.surface,
+        leading: Icon(Icons.privacy_tip_outlined, color: colors.secondary),
+        title: Text(
+          isArabic ? 'سياسة الخصوصية' : 'Privacy Policy',
+          style: AppStyles.small.bold.copyWith(color: colors.onBackground),
+        ),
+        subtitle: Text(
+          isArabic ? 'الاطلاع على سياسة الخصوصية للتطبيق' : 'View the app privacy policy',
+          style: AppStyles.xSmall.copyWith(color: colors.natural),
+        ),
+        trailing: Icon(Icons.open_in_new_rounded, size: 18, color: colors.secondary),
+        onTap: () async {
+          final uri = Uri.parse(AppConstants.privacyPolicyUrl);
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (e) {
+            PrinterHelper.printError('Privacy policy launch error: $e');
+          }
+        },
+      ),
     );
   }
 }
