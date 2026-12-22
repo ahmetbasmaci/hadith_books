@@ -108,11 +108,11 @@ class SharhConfig {
     SharhBookConfig(
       bookEnum: HadithBooksEnum.bulughAlmaram,
       fileName: 'sharh_bulugh_almaram.json.gz',
-      sharhTitleAr: 'سبل السلام شرح بلوغ المرام',
-      sharhTitleEn: 'Subul as-Salam (Bulugh al-Maram)',
-      authorAr: 'محمد بن إسماعيل الصنعاني',
-      authorEn: 'Al-Sanani',
-      approxBytes: 726407,
+      sharhTitleAr: 'إعلام الأنام شرح بلوغ المرام',
+      sharhTitleEn: "I'lam al-Anam (Bulugh al-Maram)",
+      authorAr: 'أ.د. نور الدين عتر',
+      authorEn: 'Prof. Dr. Nur al-Din Itr',
+      approxBytes: 1236092,
     ),
   ];
 
