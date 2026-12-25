@@ -8,7 +8,10 @@ class AppConstants {
   AppConstants._();
   static const String developerEmail = 'hadithencylopedias@gmail.com';
   static const String androidAppLink = 'https://play.google.com/store/apps/details?id=com.ahmet.hadithBooks';
-  static const String iosAppLink = String.fromEnvironment('IOS_APP_STORE_URL', defaultValue: '');
+  static const String iosAppLink = String.fromEnvironment(
+    'IOS_APP_STORE_URL',
+    defaultValue: 'https://apps.apple.com/app/id6852120701',
+  );
   static String get appLink {
     if (!kIsWeb && Platform.isIOS) {
       return iosAppLink;
