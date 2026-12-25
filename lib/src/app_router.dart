@@ -1,10 +1,63 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hadith_books/config/local/l10n.dart';
 import 'package:hadith_books/src/src.dart';
 
 import '../core/core.dart';
 import '../features/features.dart';
+
+class _StandaloneRouteScaffold extends StatelessWidget {
+  const _StandaloneRouteScaffold({
+    required this.titleBuilder,
+    required this.child,
+  });
+
+  final String Function(BuildContext context) titleBuilder;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    return Scaffold(
+      backgroundColor: colors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Container(
+              padding: EdgeInsets.symmetric(
+                horizontal: AppSizes.xsmallSpace,
+                vertical: AppSizes.smallSpace,
+              ),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                border: Border(
+                  bottom: BorderSide(color: colors.natural.withValues(alpha: 0.16), width: 0.7),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const AppBackBtn(),
+                  SizedBox(width: AppSizes.xsmallSpace),
+                  Expanded(
+                    child: Text(
+                      titleBuilder(context),
+                      style: AppStyles.titleSmall.bold.copyWith(color: colors.onBackground),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 enum AppRoutes {
   root("/splash"),
@@ -83,7 +136,12 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.settingsPage.path,
       name: AppRoutes.settingsPage.name,
       pageBuilder: (context, state) {
-        return PageRouteWithTransition.slideRTLTransation(child: const SettingsPage());
+        return PageRouteWithTransition.slideRTLTransation(
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => AppStrings.of(ctx).settings,
+            child: const SettingsPage(),
+          ),
+        );
       },
     ),
     GoRoute(
@@ -93,7 +151,10 @@ GoRouter appRouter = GoRouter(
         return PageRouteWithTransition.slideRTLTransation(
           child: BlocProvider(
             create: (context) => InjectionManager.instance.favoriteCubit,
-            child: const FavoritePage(),
+            child: _StandaloneRouteScaffold(
+              titleBuilder: (ctx) => AppStrings.of(ctx).favorite,
+              child: const FavoritePage(),
+            ),
           ),
         );
       },
@@ -105,7 +166,10 @@ GoRouter appRouter = GoRouter(
         return PageRouteWithTransition.slideRTLTransation(
           child: BlocProvider(
             create: (context) => InjectionManager.instance.appDeveloperCubit,
-            child: const AppDeveloperPage(),
+            child: _StandaloneRouteScaffold(
+              titleBuilder: (ctx) => AppStrings.of(ctx).howAreWe,
+              child: const AppDeveloperPage(),
+            ),
           ),
         );
       },

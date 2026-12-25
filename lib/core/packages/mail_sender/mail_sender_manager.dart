@@ -28,13 +28,15 @@ class MailSenderManager implements IMailSenderManager {
         bodyBuffer.write(AppStrings.of(AppConstants.context).emailMessage);
       }
 
+      final encodedQuery = <String, String>{
+        'subject': emailSubject,
+        'body': bodyBuffer.toString(),
+      }.entries.map((e) => '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}').join('&');
+
       final uri = Uri(
         scheme: 'mailto',
         path: AppConstants.developerEmail,
-        queryParameters: {
-          'subject': emailSubject,
-          'body': bodyBuffer.toString(),
-        },
+        query: encodedQuery,
       );
 
       final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);

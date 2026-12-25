@@ -26,6 +26,7 @@ class SearchCubit extends Cubit<SearchState> {
   int _activeRequestId = 0;
 
   List<HadithBooksEnum> _activeBooks = const [];
+  Set<int> _selectedFilterBookIds = const {};
   String _activeLangCode = 'ar';
   int? _activeChapterId;
   Set<String>? _activeAllowedHadithKeys;
@@ -57,7 +58,7 @@ class SearchCubit extends Cubit<SearchState> {
     });
   }
 
-  /// Execute a fresh paginated search (resets offset to 0).
+  /// Execute a fresh paginated search (resets offset to 0 and computes exact per-book counts).
   Future<void> search({
     required List<HadithBooksEnum> hadithBookEnums,
     required String query,
@@ -69,6 +70,7 @@ class SearchCubit extends Cubit<SearchState> {
     final trimmed = query.trim();
     searchText = trimmed;
     _activeBooks = hadithBookEnums;
+    _selectedFilterBookIds = const {};
     _activeLangCode = langCode;
     _activeChapterId = chapterId;
     _activeAllowedHadithKeys = allowedHadithKeys;
@@ -86,13 +88,14 @@ class SearchCubit extends Cubit<SearchState> {
     final result = await _searchUseCase(
       SearchParams(
         hadithBookEnums: hadithBookEnums,
-        sentence: trimmed,
+        sentence: query,
         langCode: langCode,
         chapterId: chapterId,
         allowedHadithKeys: allowedHadithKeys,
         limit: pageSize,
         offset: 0,
         includeSynonyms: includeSynonyms,
+        computeBookCounts: true,
       ),
     );
 
@@ -100,23 +103,98 @@ class SearchCubit extends Cubit<SearchState> {
 
     result.fold(
       (failure) => emit(SearchErrorState(failure.message)),
-      (page) => emit(
-        SearchLoadedState(
-          query: trimmed,
-          items: page.items,
-          totalCount: page.totalCount,
-          highlightTerms: page.highlightTerms,
-          hasMore: page.hasMore,
-          usedSynonymExpansion: page.usedSynonymExpansion,
-        ),
-      ),
+      (page) {
+        final unfilteredTotal = page.bookResultCounts.values.fold<int>(0, (sum, c) => sum + c);
+        emit(
+          SearchLoadedState(
+            query: query,
+            items: page.items,
+            totalCount: page.totalCount,
+            unfilteredTotalCount: unfilteredTotal > 0 ? unfilteredTotal : page.totalCount,
+            bookResultCounts: page.bookResultCounts,
+            selectedFilterBookIds: const {},
+            highlightTerms: page.highlightTerms,
+            hasMore: page.hasMore,
+            usedSynonymExpansion: page.usedSynonymExpansion,
+          ),
+        );
+      },
     );
   }
+
+  /// Filter current search results by one or more books while keeping exact per-book counts visible.
+  /// Passing an empty set (or selecting every book in scope) resets the filter to show all books.
+  Future<void> applyBookFilter(Set<int> bookIds) async {
+    final current = state;
+    if (current is! SearchLoadedState) return;
+
+    final scopeIds = _activeBooks.map((e) => e.bookId).toSet();
+    final normalized = bookIds.where(scopeIds.contains).toSet();
+    final effectiveSelection = normalized.length >= scopeIds.length ? const <int>{} : normalized;
+
+    if (_setsEqual(effectiveSelection, _selectedFilterBookIds)) return;
+
+    _selectedFilterBookIds = effectiveSelection;
+    final requestId = ++_activeRequestId;
+
+    final result = await _searchUseCase(
+      SearchParams(
+        hadithBookEnums: _activeBooks,
+        filterBookIds: effectiveSelection.isEmpty ? null : effectiveSelection,
+        sentence: current.query,
+        langCode: _activeLangCode,
+        chapterId: _activeChapterId,
+        allowedHadithKeys: _activeAllowedHadithKeys,
+        limit: pageSize,
+        offset: 0,
+        includeSynonyms: _includeSynonyms,
+        computeBookCounts: false,
+      ),
+    );
+
+    if (isClosed || requestId != _activeRequestId) return;
+
+    result.fold(
+      (failure) => emit(current.copyWith(isFiltering: false)),
+      (page) {
+        final filteredTotal = effectiveSelection.isEmpty
+            ? current.unfilteredTotalCount
+            : effectiveSelection.fold<int>(0, (sum, id) => sum + (current.bookResultCounts[id] ?? 0));
+        emit(
+          current.copyWith(
+            items: page.items,
+            totalCount: filteredTotal,
+            selectedFilterBookIds: effectiveSelection,
+            highlightTerms: page.highlightTerms,
+            hasMore: page.hasMore,
+            isLoadingMore: false,
+            isFiltering: false,
+            usedSynonymExpansion: page.usedSynonymExpansion,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Toggle a single book chip in the quick filter bar.
+  Future<void> toggleBookFilter(int bookId) async {
+    final current = state;
+    if (current is! SearchLoadedState) return;
+    final updated = Set<int>.from(current.selectedFilterBookIds);
+    if (updated.contains(bookId)) {
+      updated.remove(bookId);
+    } else {
+      updated.add(bookId);
+    }
+    await applyBookFilter(updated);
+  }
+
+  bool _setsEqual(Set<int> a, Set<int> b) => a.length == b.length && a.containsAll(b);
 
   /// Load next page of results and append without losing scroll position.
   Future<void> loadMore() async {
     final current = state;
-    if (current is! SearchLoadedState || current.isLoadingMore || !current.hasMore) return;
+    if (current is! SearchLoadedState || current.isLoadingMore || current.isFiltering || !current.hasMore) return;
 
     final requestId = _activeRequestId;
     if (!isClosed) emit(current.copyWith(isLoadingMore: true));
@@ -124,6 +202,7 @@ class SearchCubit extends Cubit<SearchState> {
     final result = await _searchUseCase(
       SearchParams(
         hadithBookEnums: _activeBooks,
+        filterBookIds: _selectedFilterBookIds.isEmpty ? null : _selectedFilterBookIds,
         sentence: current.query,
         langCode: _activeLangCode,
         chapterId: _activeChapterId,
@@ -131,6 +210,7 @@ class SearchCubit extends Cubit<SearchState> {
         limit: pageSize,
         offset: current.items.length,
         includeSynonyms: _includeSynonyms,
+        computeBookCounts: false,
       ),
     );
 
@@ -149,7 +229,6 @@ class SearchCubit extends Cubit<SearchState> {
         emit(
           current.copyWith(
             items: merged,
-            totalCount: page.totalCount,
             hasMore: page.hasMore,
             isLoadingMore: false,
             highlightTerms: page.highlightTerms,

@@ -63,24 +63,22 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
   }
 
   Widget _materialWidget(LocaleState lcoaleState, ThemeState themeState) {
-    return SafeArea(
-      child: ToastificationWrapper(
-        child: MaterialApp.router(
-          // locale: DevicePreview.locale(context),
-          // builder: DevicePreview.appBuilder,
-          locale: Locale(lcoaleState.locale),
-          routerConfig: appRouter,
-          localizationsDelegates: const [
-            AppStrings.delegate,
-            AppLocalizationDelegate(),
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          supportedLocales: AppStrings.delegate.supportedLocales,
-          theme: themeState.theme,
-          debugShowCheckedModeBanner: false,
-        ),
+    return ToastificationWrapper(
+      child: MaterialApp.router(
+        // locale: DevicePreview.locale(context),
+        // builder: DevicePreview.appBuilder,
+        locale: Locale(lcoaleState.locale),
+        routerConfig: appRouter,
+        localizationsDelegates: const [
+          AppStrings.delegate,
+          AppLocalizationDelegate(),
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: AppStrings.delegate.supportedLocales,
+        theme: themeState.theme,
+        debugShowCheckedModeBanner: false,
       ),
     );
   }

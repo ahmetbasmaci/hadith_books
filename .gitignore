@@ -49,4 +49,9 @@ android/app/*.jks
 android/app/*.keystore
 *.jks
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
+.secrets/
+ios/Runner/GoogleService-Info.plist
 .env

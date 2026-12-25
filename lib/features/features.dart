@@ -142,6 +142,7 @@ export 'search/presentation/cubit/search_cubit.dart';
 export 'search/presentation/pages/search_page.dart';
 export 'search/presentation/widgets/app_search_delegate.dart';
 export 'search/presentation/widgets/seach_btn.dart';
+export 'search/presentation/widgets/search_book_filter_bar.dart';
 export 'search/presentation/widgets/search_result_count_widget.dart';
 export 'search/presentation/widgets/search_text_field.dart';
 export 'settings/presentation/cubit/settings_cubit.dart';

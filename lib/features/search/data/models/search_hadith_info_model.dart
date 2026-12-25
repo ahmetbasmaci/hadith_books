@@ -70,6 +70,7 @@ class SearchHadithInfoModel {
 class SearchPageResult {
   final List<SearchHadithInfoModel> items;
   final int totalCount;
+  final Map<int, int> bookResultCounts;
   final List<String> highlightTerms;
   final bool hasMore;
   final bool usedSynonymExpansion;
@@ -77,6 +78,7 @@ class SearchPageResult {
   const SearchPageResult({
     required this.items,
     required this.totalCount,
+    this.bookResultCounts = const {},
     required this.highlightTerms,
     required this.hasMore,
     this.usedSynonymExpansion = false,
@@ -85,6 +87,7 @@ class SearchPageResult {
   const SearchPageResult.empty()
       : items = const [],
         totalCount = 0,
+        bookResultCounts = const {},
         highlightTerms = const [],
         hasMore = false,
         usedSynonymExpansion = false;
