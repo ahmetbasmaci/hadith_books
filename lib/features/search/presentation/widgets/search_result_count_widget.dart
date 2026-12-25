@@ -6,11 +6,15 @@ class SearchResultCountWidget extends StatelessWidget {
   const SearchResultCountWidget({
     super.key,
     required this.resultCount,
+    this.unfilteredTotalCount,
     this.hasMore = false,
+    this.isExactCount = true,
   });
 
   final int resultCount;
+  final int? unfilteredTotalCount;
   final bool hasMore;
+  final bool isExactCount;
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +45,7 @@ class SearchResultCountWidget extends StatelessWidget {
             ),
             SizedBox(height: AppSizes.xsmallSpace),
             Text(
-              isArabic
-                  ? 'جرّب كلمة أقصر، أو رقم الحديث، أو تأكد من اختيار الكتب المناسبة'
-                  : 'Try a shorter keyword, a hadith number, or select more books',
+              SearchFilterStrings.noResultsHint(isArabic: isArabic),
               style: AppStyles.small.copyWith(color: colors.natural),
               textAlign: TextAlign.center,
             ),
@@ -52,10 +54,12 @@ class SearchResultCountWidget extends StatelessWidget {
       );
     }
 
-    final displayCount = hasMore ? '${resultCount - 1}+' : '$resultCount';
-    final label = isArabic
-        ? 'النتائج: $displayCount حديث'
-        : 'Showing $displayCount results';
+    final label = SearchFilterStrings.resultsLabel(
+      isArabic: isArabic,
+      count: resultCount,
+      unfilteredTotal: unfilteredTotalCount,
+      approximate: !isExactCount && hasMore,
+    );
 
     return Container(
       padding: EdgeInsets.symmetric(

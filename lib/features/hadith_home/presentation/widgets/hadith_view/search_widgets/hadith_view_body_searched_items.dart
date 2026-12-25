@@ -143,46 +143,82 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
             itemCount: loaded.items.length + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
-                return Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    AppSizes.screenPadding,
-                    AppSizes.mediumSpace,
-                    AppSizes.screenPadding,
-                    AppSizes.mediumSpace,
-                  ),
-                  child: Wrap(
-                    spacing: AppSizes.smallSpace,
-                    runSpacing: AppSizes.smallSpace,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      SearchResultCountWidget(
-                        resultCount: loaded.totalCount,
-                        hasMore: loaded.hasMore,
+                final cubit = context.read<SearchCubit>();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        AppSizes.screenPadding,
+                        AppSizes.mediumSpace,
+                        AppSizes.screenPadding,
+                        AppSizes.smallSpace,
                       ),
-                      if (loaded.usedSynonymExpansion && loaded.items.isNotEmpty)
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: AppSizes.mediumSpace,
-                            vertical: AppSizes.xsmallSpace + 2,
+                      child: Wrap(
+                        spacing: AppSizes.smallSpace,
+                        runSpacing: AppSizes.smallSpace,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SearchResultCountWidget(
+                            resultCount: loaded.totalCount,
+                            unfilteredTotalCount: loaded.hasActiveBookFilter ? loaded.unfilteredTotalCount : null,
+                            hasMore: loaded.hasMore,
+                            isExactCount: loaded.bookResultCounts.isNotEmpty || !loaded.hasMore,
                           ),
-                          decoration: BoxDecoration(
-                            color: context.themeColors.secondary.withValues(alpha: context.isDark ? 0.18 : 0.1),
-                            borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.auto_awesome_rounded, size: 15, color: context.themeColors.secondary),
-                              SizedBox(width: AppSizes.xsmallSpace),
-                              Text(
-                                isArabic ? 'موسّع بالمعنى' : 'Expanded by meaning',
-                                style: AppStyles.xSmall.bold.copyWith(color: context.themeColors.secondary),
+                          if (loaded.usedSynonymExpansion && loaded.items.isNotEmpty)
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: AppSizes.mediumSpace,
+                                vertical: AppSizes.xsmallSpace + 2,
                               ),
-                            ],
-                          ),
+                              decoration: BoxDecoration(
+                                color: context.themeColors.secondary.withValues(alpha: context.isDark ? 0.18 : 0.1),
+                                borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.auto_awesome_rounded, size: 15, color: context.themeColors.secondary),
+                                  SizedBox(width: AppSizes.xsmallSpace),
+                                  Text(
+                                    SearchFilterStrings.expandedByMeaning(isArabic: isArabic),
+                                    style: AppStyles.xSmall.bold.copyWith(color: context.themeColors.secondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    SearchBookFilterBar(
+                      scopeBooks: widget.selectedBookEnums,
+                      bookResultCounts: loaded.bookResultCounts,
+                      selectedFilterBookIds: loaded.selectedFilterBookIds,
+                      unfilteredTotalCount: loaded.unfilteredTotalCount,
+                      onToggleBook: (bookId) {
+                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+                        cubit.toggleBookFilter(bookId);
+                      },
+                      onApplyBooks: (bookIds) {
+                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+                        cubit.applyBookFilter(bookIds);
+                      },
+                      onResetFilter: () {
+                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
+                        cubit.applyBookFilter(const {});
+                      },
+                    ),
+                    if (loaded.isFiltering)
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: AppSizes.screenPadding,
+                          vertical: AppSizes.xsmallSpace,
                         ),
-                    ],
-                  ),
+                        child: const LinearProgressIndicator(minHeight: 2),
+                      )
+                    else
+                      SizedBox(height: AppSizes.smallSpace),
+                  ],
                 );
               }
 

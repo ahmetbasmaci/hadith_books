@@ -4,6 +4,7 @@ import '../../core.dart';
 
 class SearchParams extends Equatable {
   final List<HadithBooksEnum> hadithBookEnums;
+  final Set<int>? filterBookIds;
   final String sentence;
   final String langCode;
   final int? chapterId;
@@ -11,9 +12,11 @@ class SearchParams extends Equatable {
   final int limit;
   final int offset;
   final bool includeSynonyms;
+  final bool computeBookCounts;
 
   const SearchParams({
     required this.hadithBookEnums,
+    this.filterBookIds,
     required this.sentence,
     required this.langCode,
     this.chapterId,
@@ -21,11 +24,13 @@ class SearchParams extends Equatable {
     this.limit = 20,
     this.offset = 0,
     this.includeSynonyms = true,
+    this.computeBookCounts = false,
   });
 
   @override
   List<Object?> get props => [
         hadithBookEnums,
+        filterBookIds,
         sentence,
         langCode,
         chapterId,
@@ -33,5 +38,6 @@ class SearchParams extends Equatable {
         limit,
         offset,
         includeSynonyms,
+        computeBookCounts,
       ];
 }

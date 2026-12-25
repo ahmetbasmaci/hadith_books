@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core.dart';
 
 class ShareButton extends StatelessWidget {
@@ -20,7 +19,7 @@ class ShareButton extends StatelessWidget {
           color: context.themeColors.shareBtn,
           child: child ?? AppIcons.shareIcon(color: context.themeColors.shareBtn),
           onPressed: () async {
-            await Share.share(content);
+            await ShareHelper.shareText(context, content);
 
             onDone?.call();
 

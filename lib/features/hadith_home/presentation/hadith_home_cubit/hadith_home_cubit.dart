@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
 import '../../../features.dart';
 part 'hadith_home_state.dart';
@@ -89,25 +88,11 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     );
   }
 
-  //! Search (zero pre-loading — opens instantly and queries SQLite FTS4 directly)
+  //! Search (opens immediately across ALL available books dynamically — 15 today or any count in the future)
   Future<void> searchBtnPressed() async {
-    _hadithSearchFilterCubit.getSavedSelectedHadithsInSearchList();
-
-    final bottomSheet = MultiSelectibleHadithEnumBottomSheet(
-      context: AppConstants.context,
-      title: AppStrings.of(AppConstants.context).selectBooksToSearchIn,
-      selectedItems: _hadithSearchFilterCubit.state.selectedHadithsInSearch,
-    );
-
-    final result = await bottomSheet.show();
-    final isConfermSelected = result.$1;
-
-    if (!isConfermSelected) return;
-
-    final selectedItems = result.$2;
-    await _hadithSearchFilterCubit.updateAndSaveSelectededHadiths(selectedItems);
-
-    await searchInHoleBooks(selectedItems);
+    final allBooks = HadithBooksEnum.values.toList(growable: false);
+    unawaited(_hadithSearchFilterCubit.updateAndSaveSelectededHadiths(allBooks));
+    await searchInHoleBooks(allBooks);
   }
 
   Future<void> searchInHoleBooks(List<HadithBooksEnum> selectedHadithBookEnums) async {

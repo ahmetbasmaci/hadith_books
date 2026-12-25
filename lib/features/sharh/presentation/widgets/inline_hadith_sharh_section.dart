@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
@@ -190,7 +189,7 @@ class _InlineHadithSharhSectionState extends State<InlineHadithSharhSection> {
                 icon: Icon(Icons.share_rounded, size: 18, color: colors.shareBtn),
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                onPressed: () => Share.share(fullCopyText),
+                onPressed: () => ShareHelper.shareText(context, fullCopyText),
               ),
             ],
           ),

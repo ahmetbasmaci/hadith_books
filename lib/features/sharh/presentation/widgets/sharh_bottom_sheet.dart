@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/core.dart';
 import '../../../../src/app_router.dart';
@@ -356,7 +355,7 @@ class _SharhBottomSheetState extends State<SharhBottomSheet> {
               HorizontalSpace.small(),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => Share.share(fullCopyText),
+                  onPressed: () => ShareHelper.shareText(context, fullCopyText),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: colors.shareBtn,
                     side: BorderSide(color: colors.shareBtn.withValues(alpha: 0.4)),

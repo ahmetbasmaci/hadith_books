@@ -20,9 +20,10 @@ class HadithSearchFilterCubit extends Cubit<HadithSearchFilterState> {
   void getSavedSelectedHadithsInSearchList() {
     if (state.selectedHadithsInSearch.isNotEmpty) return;
 
-    var data = _localStorage.read<String>(AppStorageKeys.selectedHadithsInSearch) ?? HadithBooksEnum.bukhari.toString();
-
-    List<HadithBooksEnum> savedItems = HadithBookEnumConverterHelper.fromStringToList(data);
+    final data = _localStorage.read<String>(AppStorageKeys.selectedHadithsInSearch);
+    final List<HadithBooksEnum> savedItems = (data == null || data.isEmpty)
+        ? HadithBooksEnum.values.toList()
+        : HadithBookEnumConverterHelper.fromStringToList(data);
 
     if (isClosed) return;
     emit(HadithSearchFilterInitial(selectedHadithsInSearch: savedItems));

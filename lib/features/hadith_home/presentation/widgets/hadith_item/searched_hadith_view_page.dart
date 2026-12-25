@@ -19,33 +19,35 @@ class SearchedHadithViewPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        children: [
-          HomePageAppbarListTile(showBackIcon: true),
-          Expanded(
-            child: FutureBuilder<HadithBookEntity>(
-              future: context
-                  .read<HadithHomeCubit>()
-                  .getHadithBook(HadithBooksEnum.values.firstWhere((e) => e.bookId == hadith.bookId)),
-              builder: (BuildContext context, AsyncSnapshot<HadithBookEntity> snapshot) {
-                if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) {
-                  return HadithCardItem.tempData(isPageView: true);
-                }
-                final hadithBookEntity = snapshot.data!;
-                return HadithCardItem(
-                  index: -1,
-                  hadith: hadith,
-                  hadithBookEntity: hadithBookEntity,
-                  showBookTitle: true,
-                  isPageView: true,
-                  searchText: searchText,
-                  highlightTerms: highlightTerms,
-                  isSearchedItemView: true,
-                );
-              },
+      body: SafeArea(
+        child: Column(
+          children: [
+            HomePageAppbarListTile(showBackIcon: true),
+            Expanded(
+              child: FutureBuilder<HadithBookEntity>(
+                future: context
+                    .read<HadithHomeCubit>()
+                    .getHadithBook(HadithBooksEnum.values.firstWhere((e) => e.bookId == hadith.bookId)),
+                builder: (BuildContext context, AsyncSnapshot<HadithBookEntity> snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) {
+                    return HadithCardItem.tempData(isPageView: true);
+                  }
+                  final hadithBookEntity = snapshot.data!;
+                  return HadithCardItem(
+                    index: -1,
+                    hadith: hadith,
+                    hadithBookEntity: hadithBookEntity,
+                    showBookTitle: true,
+                    isPageView: true,
+                    searchText: searchText,
+                    highlightTerms: highlightTerms,
+                    isSearchedItemView: true,
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -15,33 +15,33 @@ class HadithHomePage extends StatefulWidget {
 class _HadithHomePageState extends State<HadithHomePage> {
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        body: SizedBox(
-          width: context.width,
-          height: context.height,
-          child: Stack(
-            children: [
-              BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Align(
+              alignment: Alignment.topCenter,
+              child: BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
                 builder: (context, state) {
                   return HomePageAppbarListTile(showBackIcon: false);
                 },
               ),
-              _bodyContainer(context),
-            ],
-          ),
+            ),
+            _bodyContainer(context),
+          ],
         ),
-        bottomNavigationBar: HomePageBottomNavigationBar(),
       ),
+      bottomNavigationBar: HomePageBottomNavigationBar(),
     );
   }
 
   Positioned _bodyContainer(BuildContext context) {
-    return Positioned(
-      top: AppSizes.appbarH(context),
+    final appBarHeight = AppSizes.appbarH(context).clamp(56.0, 72.0);
+    return Positioned.fill(
+      top: appBarHeight,
       child: Container(
-        width: context.width,
-        height: context.height,
         decoration: BoxDecoration(
           color: context.themeColors.background,
           borderRadius: BorderRadius.only(

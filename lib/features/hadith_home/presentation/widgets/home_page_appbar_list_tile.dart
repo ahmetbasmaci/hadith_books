@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
 import '../../../../src/app_router.dart';
@@ -27,8 +26,11 @@ class HomePageAppbarListTile extends StatelessWidget {
           AnimatedEffectButton(
             color: context.themeColors.primary,
             onPressed: () {
-              final title = '${AppStrings.of(context).aboutAppDiscreption}\n${AppConstants.appLink}';
-              Share.share(title);
+              final link = AppConstants.appLink;
+              final title = link.isNotEmpty
+                  ? '${AppStrings.of(context).aboutAppDiscreption}\n$link'
+                  : AppStrings.of(context).aboutAppDiscreption;
+              ShareHelper.shareText(context, title);
             },
             child: Image.asset(AppImages.appLogo, width: AppSizes.icon + 4, height: AppSizes.icon + 4),
           ),

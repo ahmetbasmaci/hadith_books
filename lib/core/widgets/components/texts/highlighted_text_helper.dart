@@ -37,15 +37,18 @@ class HighlightedTextHelper {
     return [TextSpan(text: text, style: normalTextStyle)];
   }
 
-  /// Prepare normalized tokens sorted longest-first for reliable matching.
+  /// Prepare normalized tokens sorted longest-first for reliable whole-word matching.
+  /// Preserves a trailing `*` marker emitted exclusively by the prefix-completion fallback tier.
   List<String> _prepareTerms({required bool isArabic}) {
     final set = <String>{};
     for (final raw in searchWords) {
-      final norm = raw.normalizeForSearch(isArabic: isArabic);
+      final hasPrefixMarker = raw.trim().endsWith('*');
+      final cleanRaw = hasPrefixMarker ? raw.trim().substring(0, raw.trim().length - 1) : raw;
+      final norm = cleanRaw.normalizeForSearch(isArabic: isArabic);
       if (norm.isEmpty) continue;
       for (final token in norm.split(' ')) {
         if (token.isNotEmpty) {
-          set.add(token);
+          set.add(hasPrefixMarker ? '$token*' : token);
         }
       }
     }
@@ -54,10 +57,14 @@ class HighlightedTextHelper {
   }
 
   bool _wordMatchesAny(String word, List<String> normalizedTerms, {required bool isArabic}) {
-    final normalizedWord = word.normalizeForSearch(isArabic: isArabic);
-    if (normalizedWord.isEmpty) return false;
     for (final term in normalizedTerms) {
-      if (normalizedWord.contains(term)) return true;
+      if (ArabicSearchQueryBuilder.matchesHighlightTerm(
+        rawWord: word,
+        normalizedTerm: term,
+        isArabic: isArabic,
+      )) {
+        return true;
+      }
     }
     return false;
   }

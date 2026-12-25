@@ -47,24 +47,38 @@ class HadithBookItem extends StatelessWidget {
                 ),
               ),
             ),
+            SizedBox(height: AppSizes.xsmallSpace),
             Tooltip(
-              message: '%${readedPercent.percentPer100}  ${AppStrings.of(context).ofTheBookHaveBeenReaded}',
-              child: Row(
-                // key: hadithBooksEnum == HadithBooksEnum.bukhari ? AppKeys.homeScreenBookSliderKey : null,
+              message: '${readedPercent.percentPer100}% ${AppStrings.of(context).ofTheBookHaveBeenReaded}',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: LinearProgressIndicator(
-                      value: readedPercent,
-                      backgroundColor: context.themeColors.natural.withOpacity(.2),
-                      valueColor: AlwaysStoppedAnimation<Color>(context.themeColors.progress(readedPercent)),
-                      borderRadius: BorderRadius.circular(AppSizes.borderRadius),
+                  LinearProgressIndicator(
+                    value: readedPercent,
+                    minHeight: 5,
+                    backgroundColor: context.themeColors.natural.withValues(alpha: 0.2),
+                    valueColor: AlwaysStoppedAnimation<Color>(context.themeColors.progress(readedPercent)),
+                    borderRadius: BorderRadius.circular(AppSizes.borderRadius),
+                  ),
+                  SizedBox(height: AppSizes.xsmallSpace),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${readedPercent.percentPer100}%',
+                          style: AppStyles.xSmall.bold.copyWith(color: context.themeColors.progress(readedPercent)),
+                        ),
+                        SizedBox(width: AppSizes.xsmallSpace),
+                        Text(
+                          AppStrings.of(context).ofTheBookHaveBeenReaded,
+                          style: AppStyles.xSmall.copyWith(color: context.themeColors.natural),
+                        ),
+                      ],
                     ),
                   ),
-                  HorizontalSpace.medium(),
-                  Text(
-                    '${readedPercent.percentPer100}%',
-                    style: AppStyles.small.bold.copyWith(color: context.themeColors.progress(readedPercent)),
-                  )
                 ],
               ),
             ),

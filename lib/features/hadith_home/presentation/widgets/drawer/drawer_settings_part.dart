@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/core/core.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../../../config/local/l10n.dart';
 import '../../../../../src/app_router.dart';
 import '../../../../features.dart';
@@ -39,7 +38,12 @@ class DrawerSettingsPart extends StatelessWidget {
             title: AppStrings.of(context).shareApp,
             icon: AppIcons.shareIcon(),
             onPress: () async {
-              await Share.shareUri(Uri.parse(AppConstants.appLink));
+              final link = AppConstants.appLink;
+              if (link.isNotEmpty) {
+                await ShareHelper.shareUri(context, Uri.parse(link));
+              } else {
+                await ShareHelper.shareText(context, AppStrings.of(context).aboutAppDiscreption);
+              }
             },
           ),
         ],

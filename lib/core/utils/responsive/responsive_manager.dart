@@ -49,8 +49,11 @@ class ResponsiveManager {
 //use this if you are dont want to use web
   static double _getScaleFactor() {
     final dispatcher = PlatformDispatcher.instance;
-    final physicalWidth = dispatcher.views.first.physicalSize.width;
-    var devicePixelRatio = dispatcher.views.first.devicePixelRatio;
+    if (dispatcher.views.isEmpty) return 1.0;
+    final view = dispatcher.views.first;
+    final physicalWidth = view.physicalSize.width;
+    final devicePixelRatio = view.devicePixelRatio;
+    if (devicePixelRatio <= 0 || physicalWidth <= 0) return 1.0;
     final width = physicalWidth / devicePixelRatio;
     return _getScaleFactorByWidth(width);
   }

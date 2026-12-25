@@ -41,15 +41,15 @@ class HadithViewSearchBodyPart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trimmed = searchText.trim();
-    if (trimmed.isEmpty) {
+    if (searchText.trim().isEmpty) {
       return _buildEmptySearchGuide(context);
     }
 
     return HadithViewBodySearchedItems(
       hadithBookEntities: hadithBookEntities,
       selectedBookEnums: selectedBookEnums,
-      searchText: trimmed,
+      // Preserve trailing space so SearchDataSource detects exact-word lock (e.g. "الهم ").
+      searchText: searchText,
       chapterId: chapterId,
       allowedHadithKeys: allowedHadithKeys,
     );
