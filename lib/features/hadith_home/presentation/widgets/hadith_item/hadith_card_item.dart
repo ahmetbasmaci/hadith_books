@@ -17,6 +17,7 @@ class HadithCardItem extends StatelessWidget {
     this.highlightTerms,
     this.afterFavoritePressed,
     this.isSearchedItemView = false,
+    this.onBeforeOpen,
   })  : showBookTitle = showBookTitle ?? false,
         isTempData = false;
 
@@ -29,6 +30,7 @@ class HadithCardItem extends StatelessWidget {
         highlightTerms = null,
         afterFavoritePressed = null,
         isSearchedItemView = false,
+        onBeforeOpen = null,
         isTempData = true;
 
   final int index;
@@ -41,6 +43,7 @@ class HadithCardItem extends StatelessWidget {
   final bool isTempData;
   final bool isPageView;
   final bool isSearchedItemView;
+  final VoidCallback? onBeforeOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +83,7 @@ class HadithCardItem extends StatelessWidget {
           onTap: isPageView || searchText.isEmpty
               ? null
               : () {
+                  onBeforeOpen?.call();
                   NavigatorHelper.pushNamed(
                     AppRoutes.searchedHadithViewPage,
                     extra: {
