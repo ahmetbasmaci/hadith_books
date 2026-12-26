@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/features/features.dart';
@@ -31,6 +32,39 @@ class SearchCubit extends Cubit<SearchState> {
   int? _activeChapterId;
   Set<String>? _activeAllowedHadithKeys;
   bool _includeSynonyms = true;
+  double savedScrollOffset = 0.0;
+
+  void saveScrollOffset(double offset) {
+    if (offset >= 0) {
+      savedScrollOffset = offset;
+    }
+  }
+
+  /// Returns true when the current [SearchLoadedState] already represents the exact
+  /// requested query and scope, so remounting the results view should not reload or jump to top.
+  bool hasLoadedSearchFor({
+    required List<HadithBooksEnum> hadithBookEnums,
+    required String query,
+    required String langCode,
+    int? chapterId,
+    Set<String>? allowedHadithKeys,
+    bool includeSynonyms = true,
+  }) {
+    final current = state;
+    if (current is! SearchLoadedState) return false;
+    return current.query == query &&
+        _activeLangCode == langCode &&
+        _activeChapterId == chapterId &&
+        _includeSynonyms == includeSynonyms &&
+        listEquals(_activeBooks, hadithBookEnums) &&
+        _nullableSetsEqual(_activeAllowedHadithKeys, allowedHadithKeys);
+  }
+
+  bool _nullableSetsEqual(Set<String>? a, Set<String>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null) return false;
+    return setEquals(a, b);
+  }
 
   Future<void> warmUp() async {
     await _warmUpSearchUseCase(NoParams());
@@ -66,15 +100,31 @@ class SearchCubit extends Cubit<SearchState> {
     int? chapterId,
     Set<String>? allowedHadithKeys,
     bool includeSynonyms = true,
+    bool force = false,
   }) async {
     final trimmed = query.trim();
+
+    if (!force &&
+        trimmed.isNotEmpty &&
+        hasLoadedSearchFor(
+          hadithBookEnums: hadithBookEnums,
+          query: query,
+          langCode: langCode,
+          chapterId: chapterId,
+          allowedHadithKeys: allowedHadithKeys,
+          includeSynonyms: includeSynonyms,
+        )) {
+      return;
+    }
+
     searchText = trimmed;
-    _activeBooks = hadithBookEnums;
+    _activeBooks = List<HadithBooksEnum>.unmodifiable(hadithBookEnums);
     _selectedFilterBookIds = const {};
     _activeLangCode = langCode;
     _activeChapterId = chapterId;
-    _activeAllowedHadithKeys = allowedHadithKeys;
+    _activeAllowedHadithKeys = allowedHadithKeys == null ? null : Set<String>.unmodifiable(allowedHadithKeys);
     _includeSynonyms = includeSynonyms;
+    savedScrollOffset = 0.0;
 
     if (trimmed.isEmpty) {
       _activeRequestId++;
@@ -135,6 +185,7 @@ class SearchCubit extends Cubit<SearchState> {
     if (_setsEqual(effectiveSelection, _selectedFilterBookIds)) return;
 
     _selectedFilterBookIds = effectiveSelection;
+    savedScrollOffset = 0.0;
     final requestId = ++_activeRequestId;
 
     final result = await _searchUseCase(
@@ -243,6 +294,7 @@ class SearchCubit extends Cubit<SearchState> {
     _debounceTimer?.cancel();
     _activeRequestId++;
     searchText = '';
+    savedScrollOffset = 0.0;
     searchController.clear();
     if (!isClosed) emit(SearchInitialState());
   }

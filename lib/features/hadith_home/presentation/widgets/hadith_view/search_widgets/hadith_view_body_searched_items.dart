@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -26,25 +27,63 @@ class HadithViewBodySearchedItems extends StatefulWidget {
 }
 
 class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItems> {
-  final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController;
+  late SearchCubit _searchCubit;
+  bool _pendingScrollRestore = false;
 
   @override
   void initState() {
     super.initState();
+    _searchCubit = context.read<SearchCubit>();
+    final savedOffset = _searchCubit.savedScrollOffset;
+    _scrollController = ScrollController(initialScrollOffset: savedOffset);
     _scrollController.addListener(_onScroll);
+    _pendingScrollRestore = savedOffset > 0;
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _triggerSearch(debounced: false);
+      final langCode = context.localeCode;
+      if (!_searchCubit.hasLoadedSearchFor(
+        hadithBookEnums: widget.selectedBookEnums,
+        query: widget.searchText,
+        langCode: langCode,
+        chapterId: widget.chapterId,
+        allowedHadithKeys: widget.allowedHadithKeys,
+      )) {
+        _pendingScrollRestore = false;
+        _triggerSearch(debounced: false);
+      } else {
+        _restoreScrollOffsetIfNeeded();
+      }
     });
+  }
+
+  void _restoreScrollOffsetIfNeeded() {
+    if (!_pendingScrollRestore || !_scrollController.hasClients) return;
+    final target = _searchCubit.savedScrollOffset;
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    final clamped = target.clamp(0.0, maxExtent);
+    if ((_scrollController.offset - clamped).abs() > 0.5) {
+      _scrollController.jumpTo(clamped);
+    }
+    _pendingScrollRestore = false;
   }
 
   @override
   void didUpdateWidget(covariant HadithViewBodySearchedItems oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final booksChanged = !listEquals(oldWidget.selectedBookEnums, widget.selectedBookEnums);
+    final allowedChanged = !((oldWidget.allowedHadithKeys == null && widget.allowedHadithKeys == null) ||
+        (oldWidget.allowedHadithKeys != null &&
+            widget.allowedHadithKeys != null &&
+            setEquals(oldWidget.allowedHadithKeys, widget.allowedHadithKeys)));
+
     if (oldWidget.searchText != widget.searchText ||
         oldWidget.chapterId != widget.chapterId ||
-        oldWidget.allowedHadithKeys != widget.allowedHadithKeys ||
-        oldWidget.selectedBookEnums != widget.selectedBookEnums) {
+        allowedChanged ||
+        booksChanged) {
+      _pendingScrollRestore = false;
+      _searchCubit.saveScrollOffset(0.0);
       if (_scrollController.hasClients) {
         _scrollController.jumpTo(0);
       }
@@ -53,10 +92,9 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
   }
 
   void _triggerSearch({required bool debounced}) {
-    final cubit = context.read<SearchCubit>();
     final langCode = context.localeCode;
     if (debounced) {
-      cubit.searchDebounced(
+      _searchCubit.searchDebounced(
         hadithBookEnums: widget.selectedBookEnums,
         query: widget.searchText,
         langCode: langCode,
@@ -64,7 +102,7 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
         allowedHadithKeys: widget.allowedHadithKeys,
       );
     } else {
-      cubit.search(
+      _searchCubit.search(
         hadithBookEnums: widget.selectedBookEnums,
         query: widget.searchText,
         langCode: langCode,
@@ -77,8 +115,26 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
+    if (!_pendingScrollRestore && _searchCubit.state is SearchLoadedState) {
+      _searchCubit.saveScrollOffset(position.pixels);
+    }
     if (position.pixels >= position.maxScrollExtent - 320) {
-      context.read<SearchCubit>().loadMore();
+      _searchCubit.loadMore();
+    }
+  }
+
+  void _handleBeforeOpenResult() {
+    if (_scrollController.hasClients) {
+      _searchCubit.saveScrollOffset(_scrollController.offset);
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  void _resetScrollToTop() {
+    _pendingScrollRestore = false;
+    _searchCubit.saveScrollOffset(0.0);
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
     }
   }
 
@@ -137,13 +193,13 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
         return AppScrollbar(
           controller: _scrollController,
           child: ListView.builder(
+            key: PageStorageKey<String>('search_results_${loaded.query}'),
             controller: _scrollController,
             physics: const BouncingScrollPhysics(),
             padding: EdgeInsets.only(bottom: AppSizes.largeSpace),
             itemCount: loaded.items.length + 2,
             itemBuilder: (context, index) {
               if (index == 0) {
-                final cubit = context.read<SearchCubit>();
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -196,16 +252,16 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
                       selectedFilterBookIds: loaded.selectedFilterBookIds,
                       unfilteredTotalCount: loaded.unfilteredTotalCount,
                       onToggleBook: (bookId) {
-                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
-                        cubit.toggleBookFilter(bookId);
+                        _resetScrollToTop();
+                        _searchCubit.toggleBookFilter(bookId);
                       },
                       onApplyBooks: (bookIds) {
-                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
-                        cubit.applyBookFilter(bookIds);
+                        _resetScrollToTop();
+                        _searchCubit.applyBookFilter(bookIds);
                       },
                       onResetFilter: () {
-                        if (_scrollController.hasClients) _scrollController.jumpTo(0);
-                        cubit.applyBookFilter(const {});
+                        _resetScrollToTop();
+                        _searchCubit.applyBookFilter(const {});
                       },
                     ),
                     if (loaded.isFiltering)
@@ -251,6 +307,7 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
                 searchText: loaded.query,
                 highlightTerms: loaded.highlightTerms,
                 isPageView: false,
+                onBeforeOpen: _handleBeforeOpenResult,
               );
             },
           ),
