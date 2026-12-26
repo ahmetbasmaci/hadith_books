@@ -27,10 +27,7 @@ class _HadithHomeBodyState extends State<HadithHomeBody> {
   }
 
   Widget _items(BuildContext context) {
-    return Container(
-      color: Colors.transparent,
-      width: context.width,
-      height: context.height,
+    return Expanded(
       child: OpacityLayer(
         useBottomOpacityContainer: true,
         useTopOpacityContainer: true,
@@ -39,7 +36,6 @@ class _HadithHomeBodyState extends State<HadithHomeBody> {
           child: AnimationGridUpToDownParent(
             child: ListView.builder(
               controller: context.read<HadithHomeCubit>().scrollController,
-              shrinkWrap: true,
               physics: const BouncingScrollPhysics(),
               itemCount: HadithBooksEnum.values.length,
               itemBuilder: (context, index) {
