@@ -22,6 +22,13 @@ class AppThemes {
         copyBtn: const Color.fromARGB(255, 37, 131, 185),
         shareBtn: const Color.fromARGB(255, 81, 37, 185),
         favoriteBtn: const Color.fromARGB(255, 68, 152, 28),
+        noteBtn: const Color(0xFFC87A14),
+        sanadText: const Color(0xFF5D6B7A),
+        propheticText: const Color(0xFF2E5A27),
+        gradeSahih: const Color(0xFF1B7F4B),
+        gradeHasan: const Color(0xFF0E6BA8),
+        gradeDaif: const Color(0xFFB4690E),
+        noteSurface: const Color(0xFFFFF8E7),
       );
 
   static ThemeColors get darkColor => ThemeColors(
@@ -41,6 +48,13 @@ class AppThemes {
         copyBtn: const Color.fromARGB(255, 40, 84, 109),
         shareBtn: const Color.fromARGB(255, 109, 40, 84),
         favoriteBtn: const Color.fromARGB(255, 84, 185, 37),
+        noteBtn: const Color(0xFFE5A94E),
+        sanadText: const Color(0xFF94A3B8),
+        propheticText: const Color(0xFFD5ED9F),
+        gradeSahih: const Color(0xFF6EE7A8),
+        gradeHasan: const Color(0xFF7CC4FA),
+        gradeDaif: const Color(0xFFF6C177),
+        noteSurface: const Color(0xFF2A261C),
       );
 
   static final ThemeData _light = _setTheme(lightColor);

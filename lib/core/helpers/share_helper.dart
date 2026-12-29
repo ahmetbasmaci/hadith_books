@@ -38,4 +38,16 @@ class ShareHelper {
       sharePositionOrigin: _originFromContext(context),
     );
   }
+
+  static Future<ShareResult> shareImageFile(
+    BuildContext context,
+    String filePath, {
+    String? text,
+  }) {
+    return Share.shareXFiles(
+      [XFile(filePath)],
+      text: text,
+      sharePositionOrigin: _originFromContext(context),
+    );
+  }
 }

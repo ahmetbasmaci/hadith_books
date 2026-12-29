@@ -17,6 +17,13 @@ class ThemeColors {
   final Color copyBtn;
   final Color shareBtn;
   final Color favoriteBtn;
+  final Color noteBtn;
+  final Color sanadText;
+  final Color propheticText;
+  final Color gradeSahih;
+  final Color gradeHasan;
+  final Color gradeDaif;
+  final Color noteSurface;
 
   ThemeColors({
     required this.background,
@@ -35,6 +42,13 @@ class ThemeColors {
     required this.copyBtn,
     required this.shareBtn,
     required this.favoriteBtn,
+    required this.noteBtn,
+    required this.sanadText,
+    required this.propheticText,
+    required this.gradeSahih,
+    required this.gradeHasan,
+    required this.gradeDaif,
+    required this.noteSurface,
   });
 
   Color progress(double percent) {

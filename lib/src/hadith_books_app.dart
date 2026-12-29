@@ -42,6 +42,16 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
         BlocProvider(create: (context) => InjectionManager.instance.hadithSearchFilterCubit),
         BlocProvider(create: (context) => InjectionManager.instance.settingsCubit),
         BlocProvider.value(value: InjectionManager.instance.sharhCubit..loadDownloadedPackages()),
+        BlocProvider.value(value: InjectionManager.instance.readingPreferencesCubit..loadPreferences()),
+        BlocProvider.value(value: InjectionManager.instance.readingGoalCubit..load()),
+        BlocProvider.value(value: InjectionManager.instance.favoriteFoldersCubit..loadFolders()),
+        BlocProvider.value(value: InjectionManager.instance.hadithNotesCubit..loadNotes()),
+        BlocProvider.value(
+          value: InjectionManager.instance.dailyNotificationCubit
+            ..loadAndRefresh(
+              isArabic: (InjectionManager.instance.localeCubit..getSavedLocale()).state.locale == 'ar',
+            ),
+        ),
       ],
       child: _buildChild(),
     );
@@ -79,6 +89,9 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
         supportedLocales: AppStrings.delegate.supportedLocales,
         theme: themeState.theme,
         debugShowCheckedModeBanner: false,
+        builder: (context, child) => ModernSplashOverlay(
+          child: child ?? const SizedBox.shrink(),
+        ),
       ),
     );
   }

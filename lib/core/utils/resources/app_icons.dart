@@ -47,6 +47,14 @@ class AppIcons {
   static Icon favoriteFilledIcon({Key? key, Color? color}) =>
       Icon(Icons.favorite, size: AppSizes.smallIcon, color: color, key: key);
 
+  static Icon noteIcon({Key? key, Color? color}) =>
+      Icon(Icons.note_add_outlined, size: AppSizes.smallIcon, color: color, key: key);
+  static Icon noteFilledIcon({Key? key, Color? color}) =>
+      Icon(Icons.sticky_note_2_rounded, size: AppSizes.smallIcon, color: color, key: key);
+
+  static Icon folderIcon({Key? key, Color? color}) =>
+      Icon(Icons.folder_outlined, size: AppSizes.smallIcon, color: color, key: key);
+
   static Widget get animatedLightDark {
     return AnimatedCrossFade(
       duration: const Duration(milliseconds: 200),

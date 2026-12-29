@@ -11,8 +11,9 @@ class OpacityLayer extends StatelessWidget {
     this.color,
     this.height,
     this.startOpacity,
-    this.useBottomnavigationBarMargin = true,
+    this.useBottomnavigationBarMargin = false,
   });
+
   final Widget child;
   final bool useTopOpacityContainer;
   final bool useBottomOpacityContainer;
@@ -20,36 +21,42 @@ class OpacityLayer extends StatelessWidget {
   final double? height;
   final double? startOpacity;
   final bool useBottomnavigationBarMargin;
+
   @override
   Widget build(BuildContext context) {
-    Color color = this.color ?? context.themeColors.background;
+    final Color effectiveColor = color ?? context.themeColors.background;
+    final double effectiveHeight = height ?? 16;
+    final double effectiveOpacity = startOpacity ?? 0.35;
+
     return Stack(
       children: [
-        Column(
-          children: <Widget>[
-            Expanded(
-              child: child,
-            ),
-            if (useBottomnavigationBarMargin) SizedBox(height: kBottomNavigationBarHeight * 3)
-          ],
-        ),
+        child,
         if (useTopOpacityContainer)
-          Align(
-            alignment: Alignment.topCenter,
-            child: OpacityContainer(
-              color: color,
-              upToDown: true,
-              height: height,
-              startOpacity: startOpacity,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: OpacityContainer(
+                color: effectiveColor,
+                upToDown: true,
+                height: effectiveHeight,
+                startOpacity: effectiveOpacity,
+              ),
             ),
           ),
         if (useBottomOpacityContainer)
           Positioned(
             bottom: 0,
-            child: OpacityContainer(
-              color: color,
-              upToDown: false,
-              height: height,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: OpacityContainer(
+                color: effectiveColor,
+                upToDown: false,
+                height: effectiveHeight,
+                startOpacity: effectiveOpacity,
+              ),
             ),
           ),
       ],

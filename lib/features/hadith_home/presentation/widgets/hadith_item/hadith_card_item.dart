@@ -17,6 +17,7 @@ class HadithCardItem extends StatelessWidget {
     this.highlightTerms,
     this.afterFavoritePressed,
     this.isSearchedItemView = false,
+    this.showFolderAction = false,
     this.onBeforeOpen,
   })  : showBookTitle = showBookTitle ?? false,
         isTempData = false;
@@ -30,6 +31,7 @@ class HadithCardItem extends StatelessWidget {
         highlightTerms = null,
         afterFavoritePressed = null,
         isSearchedItemView = false,
+        showFolderAction = false,
         onBeforeOpen = null,
         isTempData = true;
 
@@ -43,6 +45,7 @@ class HadithCardItem extends StatelessWidget {
   final bool isTempData;
   final bool isPageView;
   final bool isSearchedItemView;
+  final bool showFolderAction;
   final VoidCallback? onBeforeOpen;
 
   @override
@@ -164,6 +167,11 @@ class HadithCardItem extends StatelessWidget {
           ),
           _buildAuthor(context),
           _buildHadithContent(),
+          if (!isTempData)
+            InlineHadithNoteCard(
+              bookId: hadith.bookId,
+              hadithId: hadith.id,
+            ),
           if (!isTempData && SharhConfig.hasSharhForBook(hadith.bookId))
             InlineHadithSharhSection(
               key: ValueKey('sharh_${hadith.bookId}_${hadith.id}'),
@@ -214,7 +222,15 @@ class HadithCardItem extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
+            if (!isTempData) ...[
+              HadithGradeBadge(
+                bookId: hadith.bookId,
+                hadithId: hadith.id,
+                arabicText: hadith.arabic,
+              ),
+              const SizedBox(width: 6),
+              HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
+            ],
           ],
         ),
         if (chapterTitle.isNotEmpty) ...[
@@ -239,10 +255,18 @@ class HadithCardItem extends StatelessWidget {
           if (SharhConfig.hasSharhForBook(hadith.bookId)) HorizontalSpace.small(),
         ],
         FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
-        HorizontalSpace.small(),
+        const SizedBox(width: 6),
+        if (!isTempData) ...[
+          HadithNoteButton(bookId: hadith.bookId, hadithId: hadith.id),
+          const SizedBox(width: 6),
+        ],
         CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
-        HorizontalSpace.small(),
-        ShareButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+        const SizedBox(width: 6),
+        ShareButton(
+          content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith),
+          hadith: isTempData ? null : hadith,
+          hadithBookEntity: isTempData ? null : hadithBookEntity,
+        ),
         const Spacer(),
         Row(
           mainAxisSize: MainAxisSize.min,
@@ -264,15 +288,48 @@ class HadithCardItem extends StatelessWidget {
   }
 
   Widget _buildCardHeaderPart(BuildContext context) {
+    final isArabic = context.isArabicLang;
+    final colors = context.themeColors;
     return Row(
       children: [
         if (!isTempData) HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
+        if (!isTempData) ...[
+          const SizedBox(width: 6),
+          HadithGradeBadge(
+            bookId: hadith.bookId,
+            hadithId: hadith.id,
+            arabicText: hadith.arabic,
+          ),
+        ],
         const Spacer(),
+        if (showFolderAction && !isTempData) ...[
+          Tooltip(
+            message: FavoritesNotesStrings.folderTooltip(isArabic),
+            child: AnimatedIconParent(
+              color: colors.primary,
+              onPressed: () => AssignFolderBottomSheet.show(
+                context,
+                bookId: hadith.bookId,
+                hadithId: hadith.id,
+              ),
+              child: AppIcons.folderIcon(color: colors.primary),
+            ),
+          ),
+          const SizedBox(width: 6),
+        ],
         FavoriteButton(hadith: hadith, afterPressed: afterFavoritePressed),
-        HorizontalSpace.small(),
+        const SizedBox(width: 6),
+        if (!isTempData) ...[
+          HadithNoteButton(bookId: hadith.bookId, hadithId: hadith.id),
+          const SizedBox(width: 6),
+        ],
         CopyButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
-        HorizontalSpace.small(),
-        ShareButton(content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith)),
+        const SizedBox(width: 6),
+        ShareButton(
+          content: HadithLocalizationHelper.getHadithCopyText(hadithBookEntity, hadith),
+          hadith: isTempData ? null : hadith,
+          hadithBookEntity: isTempData ? null : hadithBookEntity,
+        ),
       ],
     );
   }

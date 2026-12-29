@@ -4,6 +4,9 @@ import '../core/database/database_manager.dart';
 import '../core/database/i_database_manager.dart';
 import '../core/packages/local_storage/local_storage.dart';
 import '../core/packages/mail_sender/mail_sender_manager.dart';
+import '../core/services/daily_hadith_service.dart';
+import '../core/services/daily_widget_service.dart';
+import '../core/services/hadith_grade_service.dart';
 import '../core/services/json_service.dart';
 import '../features/features.dart';
 import 'src.dart';
@@ -32,6 +35,15 @@ class InjectionManager {
   SplashCubit get splashCubit => _sl<SplashCubit>();
   SearchCubit get searchCubit => _sl<SearchCubit>();
   SharhCubit get sharhCubit => _sl<SharhCubit>();
+  ReadingPreferencesCubit get readingPreferencesCubit => _sl<ReadingPreferencesCubit>();
+  ReadingGoalCubit get readingGoalCubit => _sl<ReadingGoalCubit>();
+  FavoriteFoldersCubit get favoriteFoldersCubit => _sl<FavoriteFoldersCubit>();
+  HadithNotesCubit get hadithNotesCubit => _sl<HadithNotesCubit>();
+  DailyNotificationCubit get dailyNotificationCubit => _sl<DailyNotificationCubit>();
+
+  IHadithGradeService get hadithGradeService => _sl<IHadithGradeService>();
+  IDailyHadithService get dailyHadithService => _sl<IDailyHadithService>();
+  IDailyWidgetService get dailyWidgetService => _sl<IDailyWidgetService>();
 
   late final AppInitializationCubit appInitializationCubit;
   final _sl = GetIt.instance;
@@ -48,6 +60,7 @@ class InjectionManager {
     await _initSearch();
     await _initSharh();
     await _initHadith();
+    await _initScholarlyAndRetention();
     await _initSettings();
     await _initFavoriteButton();
     await _initFavorite();
@@ -64,6 +77,21 @@ class InjectionManager {
     _sl.registerLazySingleton<IJsonService>(() => JsonService());
     _sl.registerLazySingleton<IDatabaseManager>(() => DatabaseManager());
     _sl.registerLazySingleton<IMailSenderManager>(() => MailSenderManager());
+    _sl.registerLazySingleton<IHadithGradeService>(() => HadithGradeService());
+    _sl.registerLazySingleton<IDailyWidgetService>(() => DailyWidgetService());
+  }
+
+  Future _initScholarlyAndRetention() async {
+    _sl.registerLazySingleton<IDailyHadithService>(() => DailyHadithService(_sl(), _sl()));
+    _sl.registerLazySingleton<IDailyNotificationService>(() => DailyNotificationService(_sl()));
+    _sl.registerLazySingleton<IFavoriteFoldersDataSource>(() => FavoriteFoldersDataSource(_sl()));
+    _sl.registerLazySingleton<IHadithNotesDataSource>(() => HadithNotesDataSource(_sl()));
+
+    _sl.registerLazySingleton<ReadingPreferencesCubit>(() => ReadingPreferencesCubit(_sl()));
+    _sl.registerLazySingleton<ReadingGoalCubit>(() => ReadingGoalCubit(_sl()));
+    _sl.registerLazySingleton<FavoriteFoldersCubit>(() => FavoriteFoldersCubit(_sl()));
+    _sl.registerLazySingleton<HadithNotesCubit>(() => HadithNotesCubit(_sl()));
+    _sl.registerLazySingleton<DailyNotificationCubit>(() => DailyNotificationCubit(_sl(), _sl()));
   }
 
   Future _initTheme() async {

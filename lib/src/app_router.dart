@@ -73,6 +73,11 @@ enum AppRoutes {
   autherPage("/autherPage"),
   searchedHadithViewPage("/searchedHadithViewPage"),
   sharhManagerPage("/sharhManagerPage"),
+  gradingMethodologyPage("/gradingMethodologyPage"),
+  settingsAppearancePage("/settingsAppearancePage"),
+  settingsReadingPage("/settingsReadingPage"),
+  settingsScholarlyPage("/settingsScholarlyPage"),
+  settingsNotificationsPage("/settingsNotificationsPage"),
   ;
 
   const AppRoutes(this.path);
@@ -205,6 +210,64 @@ GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) {
         return PageRouteWithTransition.slideRTLTransation(
           child: const SharhManagerPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.gradingMethodologyPage.path,
+      name: AppRoutes.gradingMethodologyPage.name,
+      pageBuilder: (context, state) {
+        final bookId = state.extra is int ? state.extra as int : null;
+        return PageRouteWithTransition.slideRTLTransation(
+          child: GradingMethodologyPage(highlightBookId: bookId),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.settingsAppearancePage.path,
+      name: AppRoutes.settingsAppearancePage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => SettingsStrings.appearanceTitle(ctx.isArabicLang),
+            child: const SettingsAppearancePage(),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.settingsReadingPage.path,
+      name: AppRoutes.settingsReadingPage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => SettingsStrings.readingTitle(ctx.isArabicLang),
+            child: const SettingsReadingPage(),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.settingsScholarlyPage.path,
+      name: AppRoutes.settingsScholarlyPage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => SettingsStrings.scholarlyTitle(ctx.isArabicLang),
+            child: const SettingsScholarlyPage(),
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.settingsNotificationsPage.path,
+      name: AppRoutes.settingsNotificationsPage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => SettingsStrings.notificationsTitle(ctx.isArabicLang),
+            child: const SettingsNotificationsPage(),
+          ),
         );
       },
     ),

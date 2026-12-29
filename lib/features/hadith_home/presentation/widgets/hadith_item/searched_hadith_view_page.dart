@@ -22,7 +22,10 @@ class SearchedHadithViewPage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            HomePageAppbarListTile(showBackIcon: true),
+            HomePageAppbarListTile(
+              showBackIcon: true,
+              bookId: hadith.bookId,
+            ),
             Expanded(
               child: FutureBuilder<HadithBookEntity>(
                 future: context

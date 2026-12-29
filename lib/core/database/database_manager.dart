@@ -4,16 +4,18 @@ import 'package:sqflite/sqflite.dart';
 import '../helpers/printer_helper.dart';
 import 'database_query_helper.dart';
 import 'i_database_manager.dart';
+import 'tables/favorite_folder_table.dart';
 import 'tables/hadith_favorite_table.dart';
+import 'tables/hadith_note_table.dart';
 
 class DatabaseManager implements IDatabaseManager {
-  static const int _databaseVersion = 2;
-  static const String _databaseName = "hadith_book.db";
+  static const int _databaseVersion = 3;
+  static const String _databaseName = 'hadith_book.db';
   static Database? _database;
   static const String _databaseNotOpenErrorMessage = 'Error: Database is not open !!!';
+
   Future<Database> get _getDatabase async {
     _database ??= await _initDB();
-
     return _database!;
   }
 
@@ -21,17 +23,32 @@ class DatabaseManager implements IDatabaseManager {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, _databaseName);
 
-    return await openDatabase(
+    return openDatabase(
       path,
+      version: _databaseVersion,
       onCreate: (Database db, int version) async {
-        //? Add new table creation here
-        await onCreate(db, version, HadithFavoriteTable.onCreateString);
+        await db.execute(HadithFavoriteTable.onCreateString);
+        await db.execute(FavoriteFolderTable.onCreateString);
+        await db.execute(FavoriteFolderTable.seedDefaultSql);
+        await db.execute(HadithNoteTable.onCreateString);
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
-        //? Add new table upgrade here
-        await onUpgrade(db, oldVersion, newVersion, HadithFavoriteTable.tableName, HadithFavoriteTable.onCreateString);
+        // Safe non-destructive migration — NEVER drops existing user favorites.
+        if (oldVersion < 3) {
+          await db.execute(FavoriteFolderTable.onCreateString);
+          await db.execute(FavoriteFolderTable.seedDefaultSql);
+          await db.execute(HadithNoteTable.onCreateString);
+
+          final columns = await db.rawQuery('PRAGMA table_info(${HadithFavoriteTable.tableName})');
+          final hasFolderCol = columns.any((col) => col['name'] == HadithFavoriteTable.folderId);
+          if (!hasFolderCol) {
+            await db.execute(
+              'ALTER TABLE ${HadithFavoriteTable.tableName} '
+              'ADD COLUMN ${HadithFavoriteTable.folderId} INTEGER NOT NULL DEFAULT ${FavoriteFolderTable.defaultFolderId}',
+            );
+          }
+        }
       },
-      version: _databaseVersion,
     );
   }
 
@@ -41,14 +58,14 @@ class DatabaseManager implements IDatabaseManager {
       await db.execute(creatString);
     } catch (e) {
       PrinterHelper.printError(e.toString());
-      throw Exception('Error: Can\'nt create table !!! $e');
+      throw Exception("Error: Can't create table !!! $e");
     }
   }
 
   @override
   Future<void> onUpgrade(Database db, int oldVersion, int newVersion, String tableName, String creatString) async {
-    await db.execute('${DatabaseQueryHelper.dropTableIfExist} $tableName');
-    await onCreate(db, newVersion, creatString);
+    // Kept for interface compatibility; real migrations run safely inside _initDB().
+    await db.execute(creatString);
   }
 
   @override
@@ -66,8 +83,7 @@ class DatabaseManager implements IDatabaseManager {
       );
     } catch (e) {
       PrinterHelper.printError(e.toString());
-
-      throw Exception('Error: Can\'nt insert data into table !!! $e');
+      throw Exception("Error: Can't insert data into table !!! $e");
     }
   }
 
@@ -79,12 +95,29 @@ class DatabaseManager implements IDatabaseManager {
   }) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    return await db.update(
+    return db.update(
       tableName,
       values,
-      where: 'id= ?',
+      where: 'id = ?',
       whereArgs: [id],
       conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  @override
+  Future<int> updateWhere({
+    required String tableName,
+    required Map<String, Object?> values,
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    final db = await _getDatabase;
+    if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
+    return db.update(
+      tableName,
+      values,
+      where: where,
+      whereArgs: whereArgs,
     );
   }
 
@@ -95,10 +128,25 @@ class DatabaseManager implements IDatabaseManager {
   }) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    return await db.delete(
+    return db.delete(
       tableName,
       where: 'id = ?',
       whereArgs: [id],
+    );
+  }
+
+  @override
+  Future<int> deleteWhere({
+    required String tableName,
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    final db = await _getDatabase;
+    if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
+    return db.delete(
+      tableName,
+      where: where,
+      whereArgs: whereArgs,
     );
   }
 
@@ -111,13 +159,11 @@ class DatabaseManager implements IDatabaseManager {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
 
-    // Query to get the row with the specific id and bookId
     final query = await db.query(
       tableName,
       where: 'hadithId = ? AND bookId = ?',
       whereArgs: [hadithId, bookId],
-
-      limit: 1, // Limit the result to 1
+      limit: 1,
     );
 
     if (query.isEmpty) return null;
@@ -128,8 +174,7 @@ class DatabaseManager implements IDatabaseManager {
   Future<List<Map<String, dynamic>>> getAllRows({required String tableName}) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    var result= await db.query(tableName, orderBy: 'id');
-    return result;
+    return db.query(tableName, orderBy: 'id');
   }
 
   @override
@@ -140,7 +185,7 @@ class DatabaseManager implements IDatabaseManager {
   }) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    return await db.query(
+    return db.query(
       tableName,
       where: '$column = ?',
       whereArgs: [value],
@@ -153,7 +198,7 @@ class DatabaseManager implements IDatabaseManager {
     required String column,
     required dynamic value,
   }) async {
-    var data = await getRowsWhere(tableName: tableName, column: column, value: value);
+    final data = await getRowsWhere(tableName: tableName, column: column, value: value);
     if (data.isEmpty) return <String, dynamic>{};
     return data.first;
   }
@@ -162,14 +207,30 @@ class DatabaseManager implements IDatabaseManager {
   Future<List<Map<String, dynamic>>> rawQuery(String query) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    return await db.rawQuery(query);
+    return db.rawQuery(query);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> rawQueryWithArgs(String query, List<Object?> args) async {
+    final db = await _getDatabase;
+    if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
+    return db.rawQuery(query, args);
+  }
+
+  @override
+  Future<void> execute(String sql, [List<Object?>? args]) async {
+    final db = await _getDatabase;
+    if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
+    await db.execute(sql, args);
   }
 
   @override
   Future<int> getRowCount({required String tableName}) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    int? count = Sqflite.firstIntValue(await db.rawQuery('${DatabaseQueryHelper.selectCountFrom} $tableName'));
+    final int? count = Sqflite.firstIntValue(
+      await db.rawQuery('${DatabaseQueryHelper.selectCountFrom} $tableName'),
+    );
     return count ?? -1;
   }
 
@@ -189,7 +250,7 @@ class DatabaseManager implements IDatabaseManager {
   }) async {
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
-    return await db.delete(
+    return db.delete(
       tableName,
       where: '$column = ?',
       whereArgs: [value],
@@ -201,7 +262,7 @@ class DatabaseManager implements IDatabaseManager {
     PrinterHelper.print('Database is closed');
     if (_database != null) {
       await _database!.close();
-      _database = null; // Ensure the reference is cleared to prevent leaks
+      _database = null;
     }
   }
 }

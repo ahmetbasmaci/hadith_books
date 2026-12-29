@@ -6,8 +6,13 @@ import '../../../../src/app_router.dart';
 import '../../../features.dart';
 
 class HomePageAppbarListTile extends StatelessWidget {
-  const HomePageAppbarListTile({super.key, required this.showBackIcon});
+  const HomePageAppbarListTile({
+    super.key,
+    required this.showBackIcon,
+    this.bookId,
+  });
   final bool showBackIcon;
+  final int? bookId;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +58,11 @@ class HomePageAppbarListTile extends StatelessWidget {
   List<Widget> _trailing(BuildContext context) {
     if (showBackIcon) {
       return [
-        const HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
+        HadithViewPopupButton(
+          showFontSizeOption: true,
+          shoHadithViewTypeOption: false,
+          bookId: bookId,
+        ),
       ];
     }
     return [

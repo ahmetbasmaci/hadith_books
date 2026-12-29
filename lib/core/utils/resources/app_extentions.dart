@@ -26,6 +26,13 @@ extension ContextExtension on BuildContext {
         copyBtn: isDark ? AppThemes.darkColor.copyBtn : AppThemes.lightColor.copyBtn,
         shareBtn: isDark ? AppThemes.darkColor.shareBtn : AppThemes.lightColor.shareBtn,
         favoriteBtn: isDark ? AppThemes.darkColor.favoriteBtn : AppThemes.lightColor.favoriteBtn,
+        noteBtn: isDark ? AppThemes.darkColor.noteBtn : AppThemes.lightColor.noteBtn,
+        sanadText: isDark ? AppThemes.darkColor.sanadText : AppThemes.lightColor.sanadText,
+        propheticText: isDark ? AppThemes.darkColor.propheticText : AppThemes.lightColor.propheticText,
+        gradeSahih: isDark ? AppThemes.darkColor.gradeSahih : AppThemes.lightColor.gradeSahih,
+        gradeHasan: isDark ? AppThemes.darkColor.gradeHasan : AppThemes.lightColor.gradeHasan,
+        gradeDaif: isDark ? AppThemes.darkColor.gradeDaif : AppThemes.lightColor.gradeDaif,
+        noteSurface: isDark ? AppThemes.darkColor.noteSurface : AppThemes.lightColor.noteSurface,
       );
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   String? get currentRoute => ModalRoute.of(this)?.settings.name;

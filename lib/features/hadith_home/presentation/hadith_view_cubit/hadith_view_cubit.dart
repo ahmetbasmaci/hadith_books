@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/core/core.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
+import '../../../../src/injection_manager.dart';
 import '../../../features.dart';
 
 part 'hadith_view_state.dart';
@@ -34,6 +35,7 @@ class HadithViewCubit extends Cubit<HadithViewState> {
     _setListeners(hadithBooksEnum);
     unawaited(_searchCubit.warmUp());
     unawaited(_saveLastReadedHadithBook(hadithBooksEnum));
+    unawaited(InjectionManager.instance.readingGoalCubit.setLastOpenedBook(hadithBooksEnum));
 
     await updateBookEntityToUi(hadithBooksEnum);
     _updateHadithScrollCtrToSavedIndex(hadithBooksEnum);
@@ -74,6 +76,8 @@ class HadithViewCubit extends Cubit<HadithViewState> {
       _lastSavedPageIndex = index;
       _scheduleSaveScrollInfo(bookEnum, index);
     }
+
+    unawaited(InjectionManager.instance.readingGoalCubit.recordHadithRead(hadith.bookId, hadith.id));
 
     if (current.pageIndex != index || chapterChanged) {
       emit(current.copyWith(pageIndex: index, selectedChapterId: nextChapterId));
@@ -192,7 +196,9 @@ class HadithViewCubit extends Cubit<HadithViewState> {
     if (state is! HadithViewLoaded) return;
     final hadiths = (state as HadithViewLoaded).hadithBookFullModel.hadithBook.hadiths;
     if (index < 0 || index >= hadiths.length) return;
-    await _localStorage.write(AppStorageKeys.lastReadedHadithItemId(hadithBooksEnum), hadiths[index].id);
+    final hadith = hadiths[index];
+    unawaited(InjectionManager.instance.readingGoalCubit.recordHadithRead(hadith.bookId, hadith.id));
+    await _localStorage.write(AppStorageKeys.lastReadedHadithItemId(hadithBooksEnum), hadith.id);
   }
 
   Future<void> _saveLastReadedHadithBook(HadithBooksEnum hadithBooksEnum) async {

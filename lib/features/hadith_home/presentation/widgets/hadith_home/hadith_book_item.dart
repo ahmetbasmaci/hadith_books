@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:hadith_books/config/local/l10n.dart';
+
 import '../../../../../core/core.dart';
 import '../../../../../src/src.dart';
 import '../../../../features.dart';
@@ -10,94 +10,146 @@ class HadithBookItem extends StatelessWidget {
     super.key,
     required this.hadithBooksEnum,
   });
+
   final HadithBooksEnum hadithBooksEnum;
 
   @override
   Widget build(BuildContext context) {
-    return _listTileItem(context);
-  }
+    final colors = context.themeColors;
+    final isDark = context.isDark;
+    final isArabic = context.isArabicLang;
+    final lastReadId = context.read<HadithHomeCubit>().getLastReadedHadithId(hadithBooksEnum);
+    final percent = (lastReadId / hadithBooksEnum.hadithsCount).clamp(0.0, 1.0);
+    final progressColor = colors.progress(percent);
 
-  Widget _listTileItem(BuildContext context) {
-    int currentReadedHadithId = context.read<HadithHomeCubit>().getLastReadedHadithId(hadithBooksEnum);
-    double readedPercent = currentReadedHadithId / hadithBooksEnum.hadithsCount;
-
- 
-    return Card(
-      child: ListTile(
-        title: Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: hadithBooksEnum.bookName, style: AppStyles.small.bold),
-            ],
-          ),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: colors.natural.withValues(alpha: isDark ? 0.2 : 0.14),
+          width: 0.9,
         ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text.rich(
-                TextSpan(
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 74,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.12),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                hadithBooksEnum.bookImage,
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hadithBooksEnum.bookName,
+                  style: AppStyles.normal.bold.copyWith(
+                    color: colors.onBackground,
+                    height: 1.35,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
                   children: [
-                    TextSpan(text: '${AppStrings.of(context).booksCount}: ', style: AppStyles.small),
-                    TextSpan(text: '${hadithBooksEnum.booksCount} | ', style: AppStyles.small.bold),
-                    TextSpan(text: '${AppStrings.of(context).hadithsCount}: ', style: AppStyles.small),
-                    TextSpan(text: '${hadithBooksEnum.hadithsCount}', style: AppStyles.small.bold),
+                    _metaPill(
+                      context,
+                      HomeStrings.chaptersShort(hadithBooksEnum.booksCount, isArabic),
+                      colors.primary,
+                    ),
+                    _metaPill(
+                      context,
+                      HomeStrings.hadithsShort(hadithBooksEnum.hadithsCount, isArabic),
+                      colors.secondary,
+                    ),
                   ],
                 ),
-              ),
-            ),
-            SizedBox(height: AppSizes.xsmallSpace),
-            Tooltip(
-              message: '${readedPercent.percentPer100}% ${AppStrings.of(context).ofTheBookHaveBeenReaded}',
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  LinearProgressIndicator(
-                    value: readedPercent,
-                    minHeight: 5,
-                    backgroundColor: context.themeColors.natural.withValues(alpha: 0.2),
-                    valueColor: AlwaysStoppedAnimation<Color>(context.themeColors.progress(readedPercent)),
-                    borderRadius: BorderRadius.circular(AppSizes.borderRadius),
-                  ),
-                  SizedBox(height: AppSizes.xsmallSpace),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          '${readedPercent.percentPer100}%',
-                          style: AppStyles.xSmall.bold.copyWith(color: context.themeColors.progress(readedPercent)),
+                const SizedBox(height: 9),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: percent,
+                          minHeight: 5,
+                          backgroundColor: colors.natural.withValues(alpha: 0.18),
+                          valueColor: AlwaysStoppedAnimation<Color>(progressColor),
                         ),
-                        SizedBox(width: AppSizes.xsmallSpace),
-                        Text(
-                          AppStrings.of(context).ofTheBookHaveBeenReaded,
-                          style: AppStyles.xSmall.copyWith(color: context.themeColors.natural),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${percent.percentPer100}%',
+                      style: AppStyles.xSmall.bold.copyWith(color: progressColor, fontSize: 10.5),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-        ),
-        leading: Image.asset(hadithBooksEnum.bookImage),
-        trailing: IconButton(
-          color: context.themeColors.secondary,
-          onPressed: () {
-            NavigatorHelper.pushNamed(
-              AppRoutes.autherPage,
-              extra: HadithBooksEnumCodec().encoder.convert(hadithBooksEnum),
-            );
-          },
-          icon: AppIcons.info,
-        ),
+          ),
+          const SizedBox(width: 6),
+          IconButton(
+            color: colors.secondary,
+            onPressed: () {
+              NavigatorHelper.pushNamed(
+                AppRoutes.autherPage,
+                extra: HadithBooksEnumCodec().encoder.convert(hadithBooksEnum),
+              );
+            },
+            icon: AppIcons.info,
+          ),
+        ],
       ),
     );
   }
 
-
+  Widget _metaPill(BuildContext context, String label, Color accent) {
+    final isDark = context.isDark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: isDark ? 0.18 : 0.09),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: AppStyles.xSmall.copyWith(
+          color: accent,
+          fontSize: 10.5,
+          fontWeight: FontWeight.w600,
+          height: 1.3,
+        ),
+      ),
+    );
+  }
 }

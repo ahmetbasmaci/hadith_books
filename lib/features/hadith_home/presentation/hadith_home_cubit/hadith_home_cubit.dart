@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/core.dart';
+import '../../../../src/injection_manager.dart';
 import '../../../features.dart';
 part 'hadith_home_state.dart';
 
@@ -31,6 +32,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   Future<void> init() async {
     // Non-blocking warm-up so home screen opens immediately
     unawaited(_searchCubit.warmUp());
+    unawaited(InjectionManager.instance.hadithGradeService.ensureLoaded());
     await _initAllAuthers();
   }
 

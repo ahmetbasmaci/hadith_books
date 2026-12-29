@@ -1,4 +1,5 @@
 import '../../../../core/database/i_database_manager.dart';
+import '../../../../core/database/tables/favorite_folder_table.dart';
 import '../../../../core/database/tables/hadith_favorite_table.dart';
 import '../../../features.dart';
 
@@ -11,19 +12,22 @@ class FavoriteButtonReadWriteDataSource implements IFavoriteButtonReadWriteDataS
   final IDatabaseManager _databaseManager;
 
   FavoriteButtonReadWriteDataSource(this._databaseManager);
+
   @override
   Future<void> addItem(HadithEntity item) async {
-    var map = item.toJsonFavorite();
-
+    final map = <String, Object?>{
+      ...item.toJsonFavorite(),
+      HadithFavoriteTable.folderId: FavoriteFolderTable.defaultFolderId,
+    };
     await _databaseManager.insert(tableName: HadithFavoriteTable.tableName, values: map);
   }
 
   @override
   Future<void> removeItem(HadithEntity item) async {
-    await _databaseManager.deleteRowsWhere(
+    await _databaseManager.deleteWhere(
       tableName: HadithFavoriteTable.tableName,
-      column: HadithFavoriteTable.hadithId,
-      value: item.id,
+      where: '${HadithFavoriteTable.bookId} = ? AND ${HadithFavoriteTable.hadithId} = ?',
+      whereArgs: [item.bookId, item.id],
     );
   }
 }

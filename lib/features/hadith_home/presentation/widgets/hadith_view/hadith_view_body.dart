@@ -57,9 +57,14 @@ class HadithViewBody extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (context.isArabicLang) const Skeleton.keep(child: SanadToggleChip()),
                   Skeleton.shade(child: SearchBtn(hadithBookEntity: hadithBookEntity)),
-                  const Skeleton.keep(
-                    child: HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: true),
+                  Skeleton.keep(
+                    child: HadithViewPopupButton(
+                      showFontSizeOption: true,
+                      shoHadithViewTypeOption: true,
+                      bookId: hadithBooksEnum.bookId,
+                    ),
                   ),
                 ],
               ),

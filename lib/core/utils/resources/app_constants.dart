@@ -20,6 +20,7 @@ class AppConstants {
   }
 
   static const String privacyPolicyUrl = 'https://github.com/ahmetbasmaci/privacy-policy/blob/main/privacy-policy-template';
+  static const String dailyWidgetChannel = 'com.ahmet.hadithBooks/daily_widget';
 
   static GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>(); // Create a key to can open drawer
   static GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
