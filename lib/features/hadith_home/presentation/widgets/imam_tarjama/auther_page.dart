@@ -17,6 +17,14 @@ class AutherPage extends StatefulWidget {
 class _AutherPageState extends State<AutherPage> {
   int _currentIndex = 0;
   final PageController _pageController = PageController(initialPage: 0);
+  late final Future<HadithBookFullModel> _overviewFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    // Instant lightweight SQLite query (NO 7,277 hadiths loaded just to read book/imam info!)
+    _overviewFuture = context.read<HadithHomeCubit>().getBookOverview(widget.hadithBooksEnum);
+  }
 
   @override
   void dispose() {
@@ -24,65 +32,51 @@ class _AutherPageState extends State<AutherPage> {
     super.dispose();
   }
 
-  Future<HadithBookFullModel> _getData() async {
-    var hadithBookFullModel = await context.read<HadithHomeCubit>().getHadithBookFullModel(widget.hadithBooksEnum);
-    return hadithBookFullModel;
-  }
-
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: _getData(),
+    return FutureBuilder<HadithBookFullModel>(
+      future: _overviewFuture,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) return const AppWaitScreen();
-        var hadithBookFullModel = snapshot.data as HadithBookFullModel;
-        return _buildBody(hadithBookFullModel);
+        if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) {
+          return const AppWaitScreen();
+        }
+        return _buildBody(snapshot.data!);
       },
     );
   }
 
   Widget _buildBody(HadithBookFullModel hadithBookFullModel) {
-    return StatefulBuilder(
-      builder: (context, pageViewSetState) {
-        return Scaffold(
-          body: SafeArea(child: _pageView(hadithBookFullModel, pageViewSetState)),
-          bottomNavigationBar: _bottomNavigationBar(),
-        );
-      },
-    );
-  }
+    final isArabic = context.isArabicLang;
+    final meta = hadithBookFullModel.hadithBook.metadata;
+    final auther = hadithBookFullModel.auther;
 
-  AppBottomNavigationBar _bottomNavigationBar() {
-    return AppBottomNavigationBar(
-      currentIndex: _currentIndex,
-      onTap: (index) => _pageController.jumpToPage(index),
-      items: [
-        BottomNavigationBarItem(icon: AppIcons.bookInfo, label: AppStrings.of(context).bookInfo),
-        BottomNavigationBarItem(icon: AppIcons.imamInfo, label: AppStrings.of(context).imamInfo),
-      ],
-    );
-  }
-
-  Widget _pageView(HadithBookFullModel hadithBookFullModel, Function pageViewSetState) {
-    return PageView(
-      controller: _pageController,
-      onPageChanged: (index) {
-        pageViewSetState(() {
-          _currentIndex = index;
-        });
-      },
-      children: [
-        AutherBody(
-          title: AppStrings.of(context).bookName(hadithBookFullModel.hadithBook.metadata.name),
-          animationGiftPath: AppAnimations.bookPagesAnimation,
-          content: AppStrings.of(context).bookDescription(hadithBookFullModel.hadithBook.metadata.description),
+    return Scaffold(
+      body: SafeArea(
+        child: PageView(
+          controller: _pageController,
+          onPageChanged: (index) => setState(() => _currentIndex = index),
+          children: [
+            AutherBody(
+              title: meta.localizedName(isArabic),
+              animationGiftPath: AppAnimations.bookPagesAnimation,
+              content: meta.localizedDescription(isArabic),
+            ),
+            AutherBody(
+              title: auther.localizedName(isArabic),
+              animationGiftPath: AppAnimations.schollarAnimation,
+              content: auther.localizedBio(isArabic),
+            ),
+          ],
         ),
-        AutherBody(
-          title: AppStrings.of(context).autherName(hadithBookFullModel.auther.name),
-          animationGiftPath: AppAnimations.schollarAnimation,
-          content: AppStrings.of(context).autherDescription(hadithBookFullModel.auther.description),
-        ),
-      ],
+      ),
+      bottomNavigationBar: AppBottomNavigationBar(
+        currentIndex: _currentIndex,
+        onTap: (index) => _pageController.jumpToPage(index),
+        items: [
+          BottomNavigationBarItem(icon: AppIcons.bookInfo, label: AppStrings.of(context).bookInfo),
+          BottomNavigationBarItem(icon: AppIcons.imamInfo, label: AppStrings.of(context).imamInfo),
+        ],
+      ),
     );
   }
 }

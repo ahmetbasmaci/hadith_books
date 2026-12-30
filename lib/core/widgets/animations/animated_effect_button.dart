@@ -16,7 +16,7 @@ class AnimatedEffectButton extends StatelessWidget {
         return LikeButton(
           size: AppSizes.smallIcon,
           circleColor: CircleColor(
-            start: context.themeColors.primary.withOpacity(.1),
+            start: context.themeColors.primary.withValues(alpha: .1),
             end: context.themeColors.primary,
           ),
           bubblesColor: BubblesColor(

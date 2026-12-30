@@ -30,8 +30,6 @@ extension AppFontsEnumExtension on AppFontsEnum {
         return AppStrings.of(AppConstants.context).noorehira;
       case AppFontsEnum.scheherazade:
         return AppStrings.of(AppConstants.context).scheherazade;
-      default:
-        return '';
     }
   }
 }

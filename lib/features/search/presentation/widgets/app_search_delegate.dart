@@ -11,9 +11,7 @@ class AppSearchDelegate extends SearchDelegate {
 
   final Widget Function(String query, ValueChanged<String> onPickQuery) child;
 
-  late final FavoriteCubit _favoriteCubit = InjectionManager.instance.favoriteCubit;
-  late final HadithViewCubit _hadithViewCubit = InjectionManager.instance.hadithViewCubit;
-  late final SearchCubit _searchCubit = InjectionManager.instance.searchCubit;
+  late final SearchCubit _searchCubit = InjectionManager.instance.createDelegateSearchCubit();
 
   @override
   String get searchFieldLabel => AppStrings.of(AppConstants.context).search;
@@ -58,8 +56,6 @@ class AppSearchDelegate extends SearchDelegate {
   @override
   void close(BuildContext context, result) {
     super.close(context, result);
-    _hadithViewCubit.close();
-    _favoriteCubit.close();
     _searchCubit.close();
   }
 
@@ -100,12 +96,12 @@ class AppSearchDelegate extends SearchDelegate {
   Widget buildSuggestions(BuildContext context) => _body(context: context);
 
   Widget _body({required BuildContext context}) {
+    final di = InjectionManager.instance;
     return MultiBlocProvider(
       providers: [
-        BlocProvider.value(value: _favoriteCubit),
-        BlocProvider.value(value: _hadithViewCubit),
+        BlocProvider.value(value: di.favoriteCubit),
         BlocProvider.value(value: _searchCubit),
-        BlocProvider.value(value: InjectionManager.instance.sharhCubit),
+        BlocProvider.value(value: di.sharhCubit),
       ],
       child: Container(
         color: context.themeColors.background,

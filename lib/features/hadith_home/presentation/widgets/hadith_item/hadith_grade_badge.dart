@@ -5,19 +5,23 @@ import '../../../../../src/injection_manager.dart';
 import '../../../../features.dart';
 
 /// Compact scholarly authenticity badge (صحيح / حسن صحيح / حسن / ضعيف)
-/// with scholar attribution shown on tap.
+/// with scholar attribution shown on tap. Reads SQLite precomputed codes first.
 class HadithGradeBadge extends StatelessWidget {
   const HadithGradeBadge({
     super.key,
     required this.bookId,
     required this.hadithId,
     this.arabicText,
+    this.gradeCode,
+    this.scholarCode,
     this.compact = true,
   });
 
   final int bookId;
   final int hadithId;
   final String? arabicText;
+  final String? gradeCode;
+  final String? scholarCode;
   final bool compact;
 
   @override
@@ -26,6 +30,8 @@ class HadithGradeBadge extends StatelessWidget {
       bookId,
       hadithId,
       arabicText: arabicText,
+      gradeCode: gradeCode,
+      scholarCode: scholarCode,
     );
     if (grade == null) return const SizedBox.shrink();
 
@@ -55,42 +61,46 @@ class HadithGradeBadge extends StatelessWidget {
         break;
     }
 
-    return Tooltip(
-      message: grade.fullAttribution(isArabic),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => HadithGradeDetailsSheet.show(
-          context,
-          bookId: bookId,
-          grade: grade,
-        ),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 8 : 10,
-            vertical: compact ? 3 : 4,
+    return Semantics(
+      button: true,
+      label: grade.fullAttribution(isArabic),
+      child: Tooltip(
+        message: grade.fullAttribution(isArabic),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => HadithGradeDetailsSheet.show(
+            context,
+            bookId: bookId,
+            grade: grade,
           ),
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: accent.withValues(alpha: isDark ? 0.45 : 0.35),
-              width: 0.7,
+          child: Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 8 : 10,
+              vertical: compact ? 3 : 4,
             ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: compact ? 12 : 14, color: accent),
-              const SizedBox(width: 4),
-              Text(
-                grade.label(isArabic),
-                style: AppStyles.xSmall.bold.copyWith(
-                  color: accent,
-                  fontSize: compact ? 10.5 : 11.5,
-                  height: 1.2,
-                ),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: accent.withValues(alpha: isDark ? 0.45 : 0.35),
+                width: 0.7,
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: compact ? 12 : 14, color: accent),
+                const SizedBox(width: 4),
+                Text(
+                  grade.label(isArabic),
+                  style: AppStyles.xSmall.bold.copyWith(
+                    color: accent,
+                    fontSize: compact ? 10.5 : 11.5,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

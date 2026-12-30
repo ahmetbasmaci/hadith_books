@@ -19,7 +19,7 @@ class ChangeFontSizeSlider extends StatelessWidget {
               return Slider(
                 max: (AppSizes.maxFontSize),
                 min: (AppSizes.minFontSize),
-                activeColor: context.themeColors.primary.withOpacity(.5),
+                activeColor: context.themeColors.primary.withValues(alpha: .5),
                 thumbColor: context.themeColors.primary,
                 divisions: AppSizes.fontSizeDivisions,
                 value: _getValue(context),

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'size_config.dart';
 
 class ResponsiveManager {
   ResponsiveManager._();
@@ -8,45 +7,21 @@ class ResponsiveManager {
   //! FONTS
   static double responsiveFontSize(double fontSize) {
     final scaleFactor = _getScaleFactor();
-    double responsiveFontSize = fontSize * scaleFactor;
-
-    double lowerLimit = fontSize * _lowerFontSizeLimit;
-    double upperLimit = fontSize * _upperFontSizeLimit;
-
-    return responsiveFontSize.clamp(lowerLimit, upperLimit);
+    return (fontSize * scaleFactor).clamp(fontSize * 0.92, fontSize * 1.14);
   }
 
   //! ICONS
   static double responsiveIconSize(double iconSize) {
-    double lowerLimit = iconSize * _lowerIconSizeLimit;
-    double upperLimit = iconSize * _upperIconSizeLimit;
-
-    var scaleFactor = _getScaleFactor();
-    double responsiveIconSize = iconSize * scaleFactor;
-    return responsiveIconSize.clamp(lowerLimit, upperLimit);
+    final scaleFactor = _getScaleFactor();
+    return (iconSize * scaleFactor).clamp(iconSize * 0.85, iconSize * 1.2);
   }
 
-
-  //! ICONS
+  //! CONTAINERS
   static double responsiveContainerSize(double size) {
-    double lowerLimit = size * _lowerContainerSizeLimit;
-    double upperLimit = size * _upperContainerSizeLimit;
-
-    var scaleFactor = _getScaleFactor();
-    double responsiveIconSize = size * scaleFactor;
-    return responsiveIconSize.clamp(lowerLimit, upperLimit);
+    final scaleFactor = _getScaleFactor();
+    return (size * scaleFactor).clamp(size * 0.9, size * 1.18);
   }
 
-  static double get _lowerFontSizeLimit => .8;
-  static double get _upperFontSizeLimit => 1.2;
-
-  static double get _lowerIconSizeLimit => .5;
-  static double get _upperIconSizeLimit => 1.5;
-
-  static double get _lowerContainerSizeLimit => .8;
-  static double get _upperContainerSizeLimit => 1.2;
-
-//use this if you are dont want to use web
   static double _getScaleFactor() {
     final dispatcher = PlatformDispatcher.instance;
     if (dispatcher.views.isEmpty) return 1.0;
@@ -58,20 +33,14 @@ class ResponsiveManager {
     return _getScaleFactorByWidth(width);
   }
 
-//use this if you are developing for web
-  // ignore: unused_element
-  static double _getScaleFactor2(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    return _getScaleFactorByWidth(width);
+  /// Monotonic scale curve — eliminates the abrupt jump at 600px on large phones & iPads.
+  static double _getScaleFactorByWidth(double width) {
+    if (width <= 360) return 0.92;
+    if (width <= 430) return 0.92 + ((width - 360) / 70) * 0.08;
+    if (width <= 768) return 1.00 + ((width - 430) / 338) * 0.06;
+    if (width <= 1200) return 1.06 + ((width - 768) / 432) * 0.06;
+    return 1.12;
   }
 
-  static double _getScaleFactorByWidth(double width) {
-    if (width < SizeConfig.mobileWidth) {
-      return width / 400;
-    } else if (width < SizeConfig.tabletWidth) {
-      return width / 700;
-    } else {
-      return width / 1300;
-    }
-  }
+  static bool isTablet(BuildContext context) => MediaQuery.sizeOf(context).width >= 680;
 }

@@ -50,4 +50,29 @@ class ShareHelper {
       sharePositionOrigin: _originFromContext(context),
     );
   }
+
+  static Future<ShareResult> shareMultipleImageFiles(
+    BuildContext context,
+    List<String> filePaths, {
+    String? text,
+  }) {
+    return Share.shareXFiles(
+      filePaths.map(XFile.new).toList(growable: false),
+      text: text,
+      sharePositionOrigin: _originFromContext(context),
+    );
+  }
+
+  static Future<ShareResult> shareFile(
+    BuildContext context,
+    String filePath, {
+    String? mimeType,
+    String? text,
+  }) {
+    return Share.shareXFiles(
+      [XFile(filePath, mimeType: mimeType)],
+      text: text,
+      sharePositionOrigin: _originFromContext(context),
+    );
+  }
 }

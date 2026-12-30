@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -14,6 +15,12 @@ class _ParsedSharhPayload {
   final List<(int num, String sharh)> entries;
 
   const _ParsedSharhPayload({required this.source, required this.entries});
+}
+
+class SharhDownloadCancelledException implements Exception {
+  const SharhDownloadCancelledException();
+  @override
+  String toString() => 'Sharh download cancelled';
 }
 
 _ParsedSharhPayload _decodeSharhGzip(Uint8List compressedBytes) {
@@ -45,14 +52,24 @@ abstract class ISharhDataSource {
     SharhBookConfig config, {
     SharhDownloadProgressCallback? onProgress,
   });
+  void cancelDownload(int bookId);
   Future<void> deleteSharh(int bookId);
   Future<void> deleteAllSharhs();
 }
 
 class SharhDataSource implements ISharhDataSource {
   final ISharhDatabaseManager _databaseManager;
+  final Map<int, HttpClient> _activeClients = {};
+  final Set<int> _cancelledBookIds = {};
 
   SharhDataSource(this._databaseManager);
+
+  @override
+  void cancelDownload(int bookId) {
+    _cancelledBookIds.add(bookId);
+    final client = _activeClients.remove(bookId);
+    client?.close(force: true);
+  }
 
   @override
   Future<Map<int, DownloadedSharhPackage>> getDownloadedPackages() async {
@@ -111,14 +128,27 @@ class SharhDataSource implements ISharhDataSource {
     SharhBookConfig config, {
     SharhDownloadProgressCallback? onProgress,
   }) async {
+    _cancelledBookIds.remove(config.bookId);
     final client = HttpClient()..connectionTimeout = SharhConfig.connectTimeout;
+    _activeClients[config.bookId] = client;
+
     try {
       final uri = Uri.parse(config.downloadUrl);
+      if (uri.scheme.toLowerCase() != 'https') {
+        throw const HttpException('Refusing insecure non-HTTPS commentary download');
+      }
+
       final request = await client.getUrl(uri);
       final response = await request.close().timeout(SharhConfig.receiveTimeout);
 
+      if (_cancelledBookIds.contains(config.bookId)) {
+        throw const SharhDownloadCancelledException();
+      }
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException('HTTP ${response.statusCode} while downloading ${config.fileName}', uri: uri);
+      }
+      if (response.contentLength > SharhConfig.maxDownloadBytes) {
+        throw const HttpException('Commentary file exceeds maximum allowed size');
       }
 
       final totalBytes = response.contentLength > 0 ? response.contentLength : config.approxBytes;
@@ -126,8 +156,14 @@ class SharhDataSource implements ISharhDataSource {
       int receivedBytes = 0;
 
       await for (final chunk in response) {
-        builder.add(chunk);
+        if (_cancelledBookIds.contains(config.bookId)) {
+          throw const SharhDownloadCancelledException();
+        }
         receivedBytes += chunk.length;
+        if (receivedBytes > SharhConfig.maxDownloadBytes) {
+          throw const HttpException('Commentary stream exceeded maximum allowed size');
+        }
+        builder.add(chunk);
         if (onProgress != null && totalBytes > 0) {
           final ratio = (receivedBytes / totalBytes).clamp(0.0, 0.95);
           onProgress(ratio, false);
@@ -136,7 +172,24 @@ class SharhDataSource implements ISharhDataSource {
 
       final compressedBytes = builder.takeBytes();
 
-      // Switch to indexing stage & decode off the main thread
+      // Validate gzip magic bytes (0x1F, 0x8B)
+      if (compressedBytes.length < 2 || compressedBytes[0] != 0x1F || compressedBytes[1] != 0x8B) {
+        throw const FormatException('Downloaded commentary file is not a valid gzip archive');
+      }
+
+      // Optional SHA-256 integrity verification when digest is configured
+      final expectedSha = config.sha256;
+      if (expectedSha != null && expectedSha.trim().isNotEmpty) {
+        final actualSha = crypto.sha256.convert(compressedBytes).toString().toLowerCase();
+        if (actualSha != expectedSha.trim().toLowerCase()) {
+          throw const FormatException('Commentary integrity check (SHA-256) failed');
+        }
+      }
+
+      if (_cancelledBookIds.contains(config.bookId)) {
+        throw const SharhDownloadCancelledException();
+      }
+
       onProgress?.call(0.96, true);
       final parsed = await compute(_decodeSharhGzip, compressedBytes);
 
@@ -188,9 +241,14 @@ class SharhDataSource implements ISharhDataSource {
         downloadedAt: DateTime.fromMillisecondsSinceEpoch(nowMs),
       );
     } catch (e) {
+      if (_cancelledBookIds.contains(config.bookId) || e is SharhDownloadCancelledException) {
+        throw const SharhDownloadCancelledException();
+      }
       PrinterHelper.printError('Sharh download failed (${config.fileName}): $e');
       rethrow;
     } finally {
+      _activeClients.remove(config.bookId);
+      _cancelledBookIds.remove(config.bookId);
       client.close(force: true);
     }
   }

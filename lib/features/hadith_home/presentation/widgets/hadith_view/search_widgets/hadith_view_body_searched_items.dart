@@ -251,6 +251,11 @@ class _HadithViewBodySearchedItemsState extends State<HadithViewBodySearchedItem
                       bookResultCounts: loaded.bookResultCounts,
                       selectedFilterBookIds: loaded.selectedFilterBookIds,
                       unfilteredTotalCount: loaded.unfilteredTotalCount,
+                      onlyAuthentic: loaded.onlyAuthentic,
+                      onToggleAuthenticOnly: () {
+                        _resetScrollToTop();
+                        _searchCubit.toggleAuthenticOnly();
+                      },
                       onToggleBook: (bookId) {
                         _resetScrollToTop();
                         _searchCubit.toggleBookFilter(bookId);

@@ -9,31 +9,9 @@ extension ContextExtension on BuildContext {
   double get height => MediaQuery.of(this).size.height;
   double get width => MediaQuery.of(this).size.width;
   ThemeData get theme => Theme.of(this);
-  ThemeColors get themeColors => ThemeColors(
-        brightness: Theme.of(this).brightness,
-        background: Theme.of(this).colorScheme.surface,
-        primary: Theme.of(this).colorScheme.primary,
-        secondary: Theme.of(this).colorScheme.secondary,
-        third: isDark ? AppThemes.darkColor.third : AppThemes.lightColor.third,
-        natural: isDark ? AppThemes.darkColor.natural : AppThemes.lightColor.natural,
-        success: isDark ? AppThemes.darkColor.success : AppThemes.lightColor.success,
-        error: Theme.of(this).colorScheme.error,
-        warning: isDark ? AppThemes.darkColor.warning : AppThemes.lightColor.warning,
-        onBackground: Theme.of(this).colorScheme.onSurface,
-        onError: Theme.of(this).colorScheme.onError,
-        onSuccess: isDark ? AppThemes.darkColor.onSuccess : AppThemes.lightColor.onSuccess,
-        surface: Theme.of(this).colorScheme.surface,
-        copyBtn: isDark ? AppThemes.darkColor.copyBtn : AppThemes.lightColor.copyBtn,
-        shareBtn: isDark ? AppThemes.darkColor.shareBtn : AppThemes.lightColor.shareBtn,
-        favoriteBtn: isDark ? AppThemes.darkColor.favoriteBtn : AppThemes.lightColor.favoriteBtn,
-        noteBtn: isDark ? AppThemes.darkColor.noteBtn : AppThemes.lightColor.noteBtn,
-        sanadText: isDark ? AppThemes.darkColor.sanadText : AppThemes.lightColor.sanadText,
-        propheticText: isDark ? AppThemes.darkColor.propheticText : AppThemes.lightColor.propheticText,
-        gradeSahih: isDark ? AppThemes.darkColor.gradeSahih : AppThemes.lightColor.gradeSahih,
-        gradeHasan: isDark ? AppThemes.darkColor.gradeHasan : AppThemes.lightColor.gradeHasan,
-        gradeDaif: isDark ? AppThemes.darkColor.gradeDaif : AppThemes.lightColor.gradeDaif,
-        noteSurface: isDark ? AppThemes.darkColor.noteSurface : AppThemes.lightColor.noteSurface,
-      );
+  ThemeColors get themeColors =>
+      Theme.of(this).extension<ThemeColors>() ??
+      (isDark ? AppThemes.darkColor : AppThemes.lightColor);
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
   String? get currentRoute => ModalRoute.of(this)?.settings.name;
   String get localeCode => Localizations.localeOf(this).languageCode;
@@ -328,8 +306,6 @@ extension AppStringsExtensions on AppStrings {
         return settings;
       case HomePageScreensEnum.aboutApp:
         return aboutApp;
-      default:
-        return key.toString();
     }
   }
 }

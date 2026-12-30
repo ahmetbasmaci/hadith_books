@@ -13,6 +13,8 @@ class SearchBookFilterBar extends StatelessWidget {
     required this.onToggleBook,
     required this.onApplyBooks,
     required this.onResetFilter,
+    this.onlyAuthentic = false,
+    this.onToggleAuthenticOnly,
   });
 
   final List<HadithBooksEnum> scopeBooks;
@@ -22,6 +24,8 @@ class SearchBookFilterBar extends StatelessWidget {
   final ValueChanged<int> onToggleBook;
   final ValueChanged<Set<int>> onApplyBooks;
   final VoidCallback onResetFilter;
+  final bool onlyAuthentic;
+  final VoidCallback? onToggleAuthenticOnly;
 
   List<HadithBooksEnum> get _matchedBooksSorted {
     final matched = scopeBooks.where((b) => (bookResultCounts[b.bookId] ?? 0) > 0).toList();
@@ -52,13 +56,15 @@ class SearchBookFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final matchedBooks = _matchedBooksSorted;
-    if (scopeBooks.length <= 1 || matchedBooks.isEmpty) {
+    final hasAuthenticToggle = onToggleAuthenticOnly != null;
+    if (!hasAuthenticToggle && (scopeBooks.length <= 1 || matchedBooks.isEmpty)) {
       return const SizedBox.shrink();
     }
 
     final colors = context.themeColors;
     final isArabic = context.isArabicLang;
     final hasFilter = selectedFilterBookIds.isNotEmpty;
+    final leadingItems = hasAuthenticToggle ? 1 : 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,10 +75,18 @@ class SearchBookFilterBar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
             padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-            itemCount: matchedBooks.length + 2, // Filter btn + "All" chip + matched book chips
+            itemCount: matchedBooks.length + 2 + leadingItems,
             separatorBuilder: (_, __) => SizedBox(width: AppSizes.smallSpace),
             itemBuilder: (context, index) {
-              if (index == 0) {
+              if (hasAuthenticToggle && index == 0) {
+                return _FilterActionChip(
+                  label: isArabic ? 'صحيح وحسن فقط' : 'Authentic Only',
+                  isActive: onlyAuthentic,
+                  onTap: onToggleAuthenticOnly!,
+                );
+              }
+              final idx = index - leadingItems;
+              if (idx == 0) {
                 return _FilterActionChip(
                   label: SearchFilterStrings.filterBooks(
                     isArabic: isArabic,
@@ -83,7 +97,7 @@ class SearchBookFilterBar extends StatelessWidget {
                 );
               }
 
-              if (index == 1) {
+              if (idx == 1) {
                 return _BookCountChip(
                   label: SearchFilterStrings.allBooks(isArabic: isArabic),
                   count: unfilteredTotalCount,
@@ -92,7 +106,7 @@ class SearchBookFilterBar extends StatelessWidget {
                 );
               }
 
-              final book = matchedBooks[index - 2];
+              final book = matchedBooks[idx - 2];
               final count = bookResultCounts[book.bookId] ?? 0;
               final isSelected = selectedFilterBookIds.contains(book.bookId);
               return _BookCountChip(

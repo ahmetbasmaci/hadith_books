@@ -9,29 +9,32 @@ part 'theme_state.dart';
 class ThemeCubit extends Cubit<ThemeState> {
   final ILocalStorage _localStorage;
 
-  ThemeCubit(this._localStorage) : super(ThemeState(AppThemes.themes[0]));
+  ThemeCubit(this._localStorage)
+      : super(ThemeState(AppThemes.themeFor(AppThemeMode.light), mode: AppThemeMode.light));
 
-  void getSavedTheme() async {
-    String savedThemeName = _localStorage.read<String>(AppStorageKeys.theme) ?? '';
+  void getSavedTheme() {
+    final savedThemeName = _localStorage.read<String>(AppStorageKeys.theme);
+    if (savedThemeName == null || savedThemeName.isEmpty) return;
 
-    if (savedThemeName.isEmpty) return;
-
-    emit(ThemeState(AppThemes.themes.firstWhere((element) => element.brightness.name == savedThemeName)));
+    final mode = AppThemeModeExtension.fromStorage(savedThemeName);
+    emit(ThemeState(AppThemes.themeFor(mode), mode: mode));
   }
 
-  void updateTheme(Brightness themeBrightness) async {
-    ThemeData themeData = AppThemes.themes.firstWhere((element) => element.brightness == themeBrightness);
+  void updateThemeMode(AppThemeMode mode) {
+    _localStorage.write(AppStorageKeys.theme, mode.name);
+    emit(ThemeState(AppThemes.themeFor(mode), mode: mode));
+  }
 
-    _localStorage.write(AppStorageKeys.theme, themeBrightness.name);
-
-    emit(ThemeState(themeData));
+  void updateTheme(Brightness themeBrightness) {
+    final mode = themeBrightness == Brightness.dark ? AppThemeMode.dark : AppThemeMode.light;
+    updateThemeMode(mode);
   }
 
   void triggerTheme() {
     if (state.theme.brightness == Brightness.dark) {
-      updateTheme(Brightness.light);
+      updateThemeMode(AppThemeMode.light);
     } else {
-      updateTheme(Brightness.dark);
+      updateThemeMode(AppThemeMode.dark);
     }
   }
 }

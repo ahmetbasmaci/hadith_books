@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 enum HadithSegmentType { sanad, matn, propheticSpeech }
 
 class HadithTextSegment {
@@ -52,6 +54,8 @@ class HadithTextParser {
   );
 
   static final RegExp _leadingPunctTrim = RegExp(r'^[\s،,؛:.\-—]+');
+  static const int _maxParseCache = 120;
+  static final LinkedHashMap<String, List<HadithTextSegment>> _parseCache = LinkedHashMap();
 
   /// Builds a stripped string and a map from each stripped character index
   /// back to its original index inside [original].
@@ -76,6 +80,12 @@ class HadithTextParser {
   static List<HadithTextSegment> parseArabic(String text) {
     if (text.trim().isEmpty) {
       return [HadithTextSegment(text: text, type: HadithSegmentType.matn)];
+    }
+
+    final cached = _parseCache.remove(text);
+    if (cached != null) {
+      _parseCache[text] = cached;
+      return cached;
     }
 
     final (stripped, indexMap) = _stripWithIndexMap(text);
@@ -114,9 +124,15 @@ class HadithTextParser {
       }
     }
 
-    return merged.isEmpty
+    final result = merged.isEmpty
         ? [HadithTextSegment(text: text, type: HadithSegmentType.matn)]
-        : merged;
+        : List<HadithTextSegment>.unmodifiable(merged);
+
+    _parseCache[text] = result;
+    if (_parseCache.length > _maxParseCache) {
+      _parseCache.remove(_parseCache.keys.first);
+    }
+    return result;
   }
 
   static int _detectSanadEnd(String original, String stripped, List<int> indexMap) {

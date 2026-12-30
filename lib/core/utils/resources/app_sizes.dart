@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:hadith_books/core/core.dart';
 
 class AppSizes {
   AppSizes._();
@@ -7,7 +6,7 @@ class AppSizes {
   /// [16] screenPadding
   static double get screenPadding => 16.0;
 
-  /// [8] screenPadding
+  /// [8] smallScreenPadding
   static double get smallScreenPadding => 8.0;
 
   /// [25] icon
@@ -43,12 +42,15 @@ class AppSizes {
   /// [40] maxFontSize
   static double get maxFontSize => 40;
 
-  /// [18] minFontSize
+  /// [15] minFontSize
   static double get minFontSize => 15;
 
-  /// [3] fontSizeDivisions
+  /// [5] fontSizeDivisions
   static int get fontSizeDivisions => 5;
 
-  /// [context.width * 0.2] appbarH
-  static double appbarH(BuildContext context) => context.width * 0.2;
+  /// Clean fixed app bar height (independent of screen width/tablet orientation).
+  static double appbarH(BuildContext context) => 58.0;
+
+  /// Max comfortable reading width on tablets/iPads.
+  static const double maxReadingWidth = 740.0;
 }

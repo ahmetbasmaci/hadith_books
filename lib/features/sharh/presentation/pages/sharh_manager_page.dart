@@ -434,13 +434,33 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
               ),
             ),
             SizedBox(height: AppSizes.xsmallSpace + 2),
-            Text(
-              downloadStatus.isIndexing
-                  ? (isArabic ? 'جاري فهرسة الشرح وحفظه محلياً...' : 'Indexing commentary locally...')
-                  : (isArabic
-                      ? 'جاري التحميل... ${(downloadStatus.progress * 100).round()}%'
-                      : 'Downloading... ${(downloadStatus.progress * 100).round()}%'),
-              style: AppStyles.xSmall.bold.copyWith(color: colors.primary),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    downloadStatus.isIndexing
+                        ? (isArabic ? 'جاري فهرسة الشرح وحفظه محلياً...' : 'Indexing commentary locally...')
+                        : (isArabic
+                            ? 'جاري التحميل... ${(downloadStatus.progress * 100).round()}%'
+                            : 'Downloading... ${(downloadStatus.progress * 100).round()}%'),
+                    style: AppStyles.xSmall.bold.copyWith(color: colors.primary),
+                  ),
+                ),
+                if (!downloadStatus.isIndexing)
+                  TextButton.icon(
+                    onPressed: () => context.read<SharhCubit>().cancelDownload(config.bookId),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.error,
+                      visualDensity: VisualDensity.compact,
+                      minimumSize: const Size(44, 32),
+                    ),
+                    icon: const Icon(Icons.close_rounded, size: 16),
+                    label: Text(
+                      isArabic ? 'إلغاء' : 'Cancel',
+                      style: AppStyles.xSmall.bold.copyWith(color: colors.error),
+                    ),
+                  ),
+              ],
             ),
           ] else ...[
             VerticalSpace.medium(),

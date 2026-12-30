@@ -1,10 +1,12 @@
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/config/local/l10n.dart';
 
 import '../../../../../core/core.dart';
+import '../../../../../src/injection_manager.dart';
 import '../../../../features.dart';
 
 class HadithContent extends StatefulWidget {
@@ -19,7 +21,7 @@ class HadithContent extends StatefulWidget {
   const HadithContent({
     super.key,
     required this.content,
-    required this.searchText,
+    this.searchText = '',
     this.highlightTerms,
     required this.useReadMoreProp,
     required this.useSelectible,
@@ -35,7 +37,23 @@ class HadithContent extends StatefulWidget {
 class HadithContentState extends State<HadithContent> {
   static final RegExp multipleSpacesRegex = RegExp(r'\s{2,}');
   static final RegExp _leadingPunctTrim = RegExp(r'^[\s،,؛:.\-—]+');
+  static final RegExp _wordSplitRegex = RegExp(r'(\s+)');
+
+  final List<TapGestureRecognizer> _recognizers = [];
   bool _isExpanded = false;
+
+  void _disposeRecognizers() {
+    for (final r in _recognizers) {
+      r.dispose();
+    }
+    _recognizers.clear();
+  }
+
+  @override
+  void dispose() {
+    _disposeRecognizers();
+    super.dispose();
+  }
 
   void _toggleExpand() {
     setState(() {
@@ -114,6 +132,7 @@ class HadithContentState extends State<HadithContent> {
     );
 
     final showAll = _isExpanded || isExpandedAllTexts || widget.isPageView;
+    _disposeRecognizers();
     final textSpans = _buildSpans(
       context: context,
       rawContent: content,
@@ -175,6 +194,62 @@ class HadithContentState extends State<HadithContent> {
     );
   }
 
+  List<TextSpan> _buildGharibSpans({
+    required BuildContext context,
+    required String segText,
+    required TextStyle segStyle,
+  }) {
+    final gharibService = InjectionManager.instance.gharibHadithService;
+    if (!gharibService.isLoaded) {
+      return [TextSpan(text: segText, style: segStyle)];
+    }
+
+    final colors = context.themeColors;
+    final parts = segText.split(_wordSplitRegex);
+    final matches = _wordSplitRegex.allMatches(segText).toList(growable: false);
+    final spans = <TextSpan>[];
+    final buf = StringBuffer();
+
+    void flushPlain() {
+      if (buf.isNotEmpty) {
+        spans.add(TextSpan(text: buf.toString(), style: segStyle));
+        buf.clear();
+      }
+    }
+
+    for (int i = 0; i < parts.length; i++) {
+      final token = parts[i];
+      final entry = token.length >= 3 ? gharibService.lookupWord(token) : null;
+      if (entry != null) {
+        flushPlain();
+        final recognizer = TapGestureRecognizer()
+          ..onTap = () => GharibWordSheet.show(context, entry);
+        _recognizers.add(recognizer);
+        spans.add(
+          TextSpan(
+            text: token,
+            style: segStyle.copyWith(
+              decoration: TextDecoration.underline,
+              decorationStyle: TextDecorationStyle.dotted,
+              decorationColor: colors.secondary.withValues(alpha: 0.72),
+              decorationThickness: 1.8,
+            ),
+            recognizer: recognizer,
+          ),
+        );
+      } else {
+        buf.write(token);
+      }
+
+      if (i < matches.length) {
+        buf.write(matches[i].group(0)!);
+      }
+    }
+
+    flushPlain();
+    return spans.isEmpty ? [TextSpan(text: segText, style: segStyle)] : spans;
+  }
+
   List<TextSpan> _buildSpans({
     required BuildContext context,
     required String rawContent,
@@ -188,7 +263,6 @@ class HadithContentState extends State<HadithContent> {
   }) {
     final colors = context.themeColors;
 
-    // Non-Arabic or uncolored raw search snippet mode
     if (!isArabic) {
       if (words.isEmpty) {
         return [TextSpan(text: rawContent, style: normalTextStyle.copyWith(color: colors.onBackground))];
@@ -203,7 +277,6 @@ class HadithContentState extends State<HadithContent> {
       ).getSpansSentence();
     }
 
-    // Search snippet preview mode (compact window)
     if (words.isNotEmpty && !showAll) {
       final snippetText =
           HadithTextParser.formatText(rawContent, hideSanad: readingPrefs.hideSanad);
@@ -223,6 +296,7 @@ class HadithContentState extends State<HadithContent> {
         ? parsed.where((s) => s.type != HadithSegmentType.sanad).toList()
         : parsed;
 
+    final enableGharib = words.isEmpty && readingPrefs.showGharibHighlights;
     final spans = <TextSpan>[];
     for (int i = 0; i < filtered.length; i++) {
       final seg = filtered[i];
@@ -256,7 +330,17 @@ class HadithContentState extends State<HadithContent> {
       }
 
       if (words.isEmpty) {
-        spans.add(TextSpan(text: segText, style: segStyle));
+        if (enableGharib && seg.type != HadithSegmentType.sanad) {
+          spans.addAll(
+            _buildGharibSpans(
+              context: context,
+              segText: segText,
+              segStyle: segStyle,
+            ),
+          );
+        } else {
+          spans.add(TextSpan(text: segText, style: segStyle));
+        }
       } else {
         spans.addAll(
           HighlightedTextHelper(

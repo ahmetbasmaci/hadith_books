@@ -26,6 +26,8 @@ class HadithDailyWidgetProvider : AppWidgetProvider() {
         const val KEY_TEXT = "text"
         const val KEY_SOURCE = "source"
         const val KEY_GRADE = "grade"
+        const val KEY_BOOK_ID = "book_id"
+        const val KEY_HADITH_ID = "hadith_id"
 
         fun updateAllWidgets(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -49,6 +51,8 @@ class HadithDailyWidgetProvider : AppWidgetProvider() {
             ) ?: ""
             val source = prefs.getString(KEY_SOURCE, "صحيح البخاري • #1") ?: ""
             val grade = prefs.getString(KEY_GRADE, "صحيح") ?: ""
+            val bookId = prefs.getInt(KEY_BOOK_ID, 1)
+            val hadithId = prefs.getInt(KEY_HADITH_ID, 1)
 
             val views = RemoteViews(context.packageName, R.layout.hadith_daily_widget).apply {
                 setTextViewText(R.id.widget_title, title)
@@ -63,7 +67,9 @@ class HadithDailyWidgetProvider : AppWidgetProvider() {
                 }
 
                 val launchIntent = Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    putExtra(MainActivity.EXTRA_BOOK_ID, bookId)
+                    putExtra(MainActivity.EXTRA_HADITH_ID, hadithId)
                 }
                 val pendingIntent = PendingIntent.getActivity(
                     context,

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../../core/core.dart';
 import '../../../../../features.dart';
 
-class HadithViewSearchBodyPart extends StatelessWidget {
+class HadithViewSearchBodyPart extends StatefulWidget {
   const HadithViewSearchBodyPart({
     super.key,
     required this.hadithBookEntities,
@@ -21,6 +22,11 @@ class HadithViewSearchBodyPart extends StatelessWidget {
   final int? chapterId;
   final Set<String>? allowedHadithKeys;
 
+  @override
+  State<HadithViewSearchBodyPart> createState() => _HadithViewSearchBodyPartState();
+}
+
+class _HadithViewSearchBodyPartState extends State<HadithViewSearchBodyPart> {
   static const List<String> _arSuggestions = [
     'النية',
     'الصلاة',
@@ -39,19 +45,34 @@ class HadithViewSearchBodyPart extends StatelessWidget {
     'charity',
   ];
 
+  List<String> _recentSearches = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecents();
+  }
+
+  Future<void> _loadRecents() async {
+    final items = await context.read<SearchCubit>().loadRecentSearches();
+    if (mounted) {
+      setState(() => _recentSearches = items);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (searchText.trim().isEmpty) {
+    if (widget.searchText.trim().isEmpty) {
       return _buildEmptySearchGuide(context);
     }
 
     return HadithViewBodySearchedItems(
-      hadithBookEntities: hadithBookEntities,
-      selectedBookEnums: selectedBookEnums,
+      hadithBookEntities: widget.hadithBookEntities,
+      selectedBookEnums: widget.selectedBookEnums,
       // Preserve trailing space so SearchDataSource detects exact-word lock (e.g. "الهم ").
-      searchText: searchText,
-      chapterId: chapterId,
-      allowedHadithKeys: allowedHadithKeys,
+      searchText: widget.searchText,
+      chapterId: widget.chapterId,
+      allowedHadithKeys: widget.allowedHadithKeys,
     );
   }
 
@@ -66,7 +87,68 @@ class HadithViewSearchBodyPart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          VerticalSpace.large(),
+          if (_recentSearches.isNotEmpty) ...[
+            Container(
+              padding: EdgeInsets.all(AppSizes.mediumSpace + 2),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(AppSizes.borderRadius),
+                border: Border.all(color: colors.natural.withValues(alpha: 0.18)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.history_rounded, size: 18, color: colors.secondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          isArabic ? 'عمليات البحث الأخيرة' : 'Recent Searches',
+                          style: AppStyles.small.bold.copyWith(color: colors.onBackground),
+                        ),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          foregroundColor: colors.natural,
+                        ),
+                        onPressed: () async {
+                          await context.read<SearchCubit>().clearRecentSearches();
+                          if (mounted) setState(() => _recentSearches = const []);
+                        },
+                        child: Text(isArabic ? 'مسح الكل' : 'Clear'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final q in _recentSearches)
+                        InputChip(
+                          label: Text(q, style: AppStyles.xSmall.bold.copyWith(color: colors.onBackground)),
+                          onPressed: widget.onPickQuery == null ? null : () => widget.onPickQuery!(q),
+                          onDeleted: () async {
+                            await context.read<SearchCubit>().removeRecentSearch(q);
+                            if (mounted) {
+                              setState(() {
+                                _recentSearches = _recentSearches.where((e) => e != q).toList();
+                              });
+                            }
+                          },
+                          deleteIconColor: colors.natural,
+                          backgroundColor: colors.background,
+                          side: BorderSide(color: colors.natural.withValues(alpha: 0.22)),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            VerticalSpace.medium(),
+          ],
           Container(
             padding: EdgeInsets.all(AppSizes.largeSpace + 4),
             decoration: BoxDecoration(
@@ -120,7 +202,7 @@ class HadithViewSearchBodyPart extends StatelessWidget {
                           horizontal: AppSizes.smallSpace,
                           vertical: AppSizes.xsmallSpace,
                         ),
-                        onPressed: onPickQuery == null ? null : () => onPickQuery!(chipText),
+                        onPressed: widget.onPickQuery == null ? null : () => widget.onPickQuery!(chipText),
                       ),
                   ],
                 ),
@@ -130,8 +212,8 @@ class HadithViewSearchBodyPart extends StatelessWidget {
           VerticalSpace.medium(),
           Text(
             isArabic
-                ? 'عدد الكتب المحددة للبحث: ${selectedBookEnums.length}'
-                : 'Selected books: ${selectedBookEnums.length}',
+                ? 'عدد الكتب المحددة للبحث: ${widget.selectedBookEnums.length}'
+                : 'Selected books: ${widget.selectedBookEnums.length}',
             style: AppStyles.small.copyWith(color: colors.natural),
             textAlign: TextAlign.center,
           ),

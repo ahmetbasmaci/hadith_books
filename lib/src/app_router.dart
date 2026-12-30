@@ -59,6 +59,25 @@ class _StandaloneRouteScaffold extends StatelessWidget {
   }
 }
 
+HadithBooksEnum _resolveBookEnum(GoRouterState state) {
+  final bookIdParam = int.tryParse(state.uri.queryParameters['bookId'] ?? '');
+  if (bookIdParam != null) {
+    final byId = HadithBooksEnum.fromBookId(bookIdParam);
+    if (byId != null) return byId;
+  }
+  final extra = state.extra;
+  if (extra is String && extra.isNotEmpty) {
+    try {
+      return HadithBooksEnumCodec().decoder.convert(extra);
+    } catch (_) {}
+  }
+  if (extra is int) {
+    final byId = HadithBooksEnum.fromBookId(extra);
+    if (byId != null) return byId;
+  }
+  return HadithBooksEnum.bukhari;
+}
+
 enum AppRoutes {
   root("/splash"),
   splash("/splash"),
@@ -78,6 +97,8 @@ enum AppRoutes {
   settingsReadingPage("/settingsReadingPage"),
   settingsScholarlyPage("/settingsScholarlyPage"),
   settingsNotificationsPage("/settingsNotificationsPage"),
+  topicsPage("/topicsPage"),
+  topicHadithsPage("/topicHadithsPage"),
   ;
 
   const AppRoutes(this.path);
@@ -102,11 +123,10 @@ GoRouter appRouter = GoRouter(
       name: AppRoutes.splash.name,
       builder: (context, state) => MultiBlocProvider(
         providers: [
-          BlocProvider(create: (context) => InjectionManager.instance.appInitializationCubit),
+          BlocProvider.value(value: InjectionManager.instance.appInitializationCubit),
           BlocProvider(create: (context) => InjectionManager.instance.splashCubit),
         ],
         child: SplashPage(),
-        // child: const SplashPage(),
       ),
     ),
     GoRoute(
@@ -120,22 +140,14 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.hadithsViewPage.path,
       name: AppRoutes.hadithsViewPage.name,
       builder: (context, state) {
-        var hadithBooksEnum = HadithBooksEnumCodec().decoder.convert(state.extra as String);
+        final hadithBooksEnum = _resolveBookEnum(state);
+        final initialHadithId = int.tryParse(state.uri.queryParameters['hadithId'] ?? '');
         return BlocProvider(
-          create: (context) => InjectionManager.instance.hadithViewCubit..init(hadithBooksEnum),
+          create: (context) => InjectionManager.instance.hadithViewCubit
+            ..init(hadithBooksEnum, initialHadithId: initialHadithId),
           child: HadithsViewPage(hadithBooksEnum: hadithBooksEnum),
         );
       },
-      // pageBuilder: (context, state) {
-      //   var hadithBooksEnum = HadithBooksEnumCodec().decoder.convert(state.extra as String);
-
-      //   return PageRouteWithTransition.slideTTDTransation(
-      //     child: BlocProvider(
-      //       create: (context) => InjectionManager.instance.hadithViewCubit,
-      //       child: HadithsViewPage(hadithBooksEnum: hadithBooksEnum),
-      //     ),
-      //   );
-      // },
     ),
     GoRoute(
       path: AppRoutes.settingsPage.path,
@@ -154,12 +166,9 @@ GoRouter appRouter = GoRouter(
       name: AppRoutes.favoritepage.name,
       pageBuilder: (context, state) {
         return PageRouteWithTransition.slideRTLTransation(
-          child: BlocProvider(
-            create: (context) => InjectionManager.instance.favoriteCubit,
-            child: _StandaloneRouteScaffold(
-              titleBuilder: (ctx) => AppStrings.of(ctx).favorite,
-              child: const FavoritePage(),
-            ),
+          child: _StandaloneRouteScaffold(
+            titleBuilder: (ctx) => AppStrings.of(ctx).favorite,
+            child: const FavoritePage(),
           ),
         );
       },
@@ -183,7 +192,7 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.autherPage.path,
       name: AppRoutes.autherPage.name,
       pageBuilder: (context, state) {
-        var hadithBooksEnum = HadithBooksEnumCodec().decoder.convert(state.extra as String);
+        final hadithBooksEnum = _resolveBookEnum(state);
         return PageRouteWithTransition.scaleTransation(child: AutherPage(hadithBooksEnum: hadithBooksEnum));
       },
     ),
@@ -191,9 +200,12 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.searchedHadithViewPage.path,
       name: AppRoutes.searchedHadithViewPage.name,
       pageBuilder: (context, state) {
-        final extra = state.extra as Map<String, dynamic>;
+        final extra = state.extra;
+        if (extra is! Map<String, dynamic> || extra['hadith'] is! Map<String, dynamic>) {
+          return PageRouteWithTransition.scaleTransation(child: const HadithHomePage());
+        }
         final hadith = HadithEntity.fromJson(extra['hadith'] as Map<String, dynamic>);
-        final searchText = extra['searchText'] as String;
+        final searchText = (extra['searchText'] as String?) ?? '';
         final highlightTerms = (extra['highlightTerms'] as List?)?.cast<String>();
         return PageRouteWithTransition.sizeCenterTransation(
           child: SearchedHadithViewPage(
@@ -217,7 +229,8 @@ GoRouter appRouter = GoRouter(
       path: AppRoutes.gradingMethodologyPage.path,
       name: AppRoutes.gradingMethodologyPage.name,
       pageBuilder: (context, state) {
-        final bookId = state.extra is int ? state.extra as int : null;
+        final bookId = int.tryParse(state.uri.queryParameters['bookId'] ?? '') ??
+            (state.extra is int ? state.extra as int : null);
         return PageRouteWithTransition.slideRTLTransation(
           child: GradingMethodologyPage(highlightBookId: bookId),
         );
@@ -268,6 +281,25 @@ GoRouter appRouter = GoRouter(
             titleBuilder: (ctx) => SettingsStrings.notificationsTitle(ctx.isArabicLang),
             child: const SettingsNotificationsPage(),
           ),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.topicsPage.path,
+      name: AppRoutes.topicsPage.name,
+      pageBuilder: (context, state) {
+        return PageRouteWithTransition.slideRTLTransation(
+          child: const TopicsPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: AppRoutes.topicHadithsPage.path,
+      name: AppRoutes.topicHadithsPage.name,
+      pageBuilder: (context, state) {
+        final topicId = int.tryParse(state.uri.queryParameters['topicId'] ?? '') ?? 1;
+        return PageRouteWithTransition.slideRTLTransation(
+          child: TopicHadithsPage(topicId: topicId),
         );
       },
     ),

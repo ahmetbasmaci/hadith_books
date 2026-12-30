@@ -141,8 +141,8 @@ class _SplashPageState extends State<SplashPage> {
         boxShadow: [
           BoxShadow(
             color: context.isDark
-                ? Colors.grey.withOpacity(_animateContainerToFullScreen ? .6 : 0.2)
-                : Colors.black.withOpacity(_animateContainerToFullScreen ? 1 : 0.2),
+                ? Colors.grey.withValues(alpha: _animateContainerToFullScreen ? .6 : 0.2)
+                : Colors.black.withValues(alpha: _animateContainerToFullScreen ? 1 : 0.2),
             blurRadius: _animateContainerToFullScreen ? 40 : 10,
             spreadRadius: _animateContainerToFullScreen ? 10 : 3,
             offset: const Offset(0, 10),

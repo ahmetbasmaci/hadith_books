@@ -19,7 +19,10 @@ class AppConstants {
     return androidAppLink;
   }
 
-  static const String privacyPolicyUrl = 'https://github.com/ahmetbasmaci/privacy-policy/blob/main/privacy-policy-template';
+  static const String privacyPolicyUrl = String.fromEnvironment(
+    'PRIVACY_POLICY_URL',
+    defaultValue: 'https://github.com/ahmetbasmaci/privacy-policy/blob/main/privacy-policy-template',
+  );
   static const String dailyWidgetChannel = 'com.ahmet.hadithBooks/daily_widget';
 
   static GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>(); // Create a key to can open drawer

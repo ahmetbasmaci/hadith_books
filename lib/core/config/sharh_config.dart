@@ -9,6 +9,7 @@ class SharhBookConfig {
   final String authorAr;
   final String authorEn;
   final int approxBytes;
+  final String? sha256;
 
   const SharhBookConfig({
     required this.bookEnum,
@@ -18,6 +19,7 @@ class SharhBookConfig {
     required this.authorAr,
     required this.authorEn,
     required this.approxBytes,
+    this.sha256,
   });
 
   int get bookId => bookEnum.bookId;
@@ -38,6 +40,7 @@ class SharhConfig {
 
   static const String databaseFileName = 'hadith_sharh.db';
   static const int databaseVersion = 1;
+  static const int maxDownloadBytes = 25 * 1024 * 1024;
   static const Duration connectTimeout = Duration(seconds: 20);
   static const Duration receiveTimeout = Duration(seconds: 120);
 

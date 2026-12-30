@@ -16,6 +16,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   final GetAutherByIdUseCase _getAutherByIdUseCase;
   final SearchCubit _searchCubit;
   final HadithSearchFilterCubit _hadithSearchFilterCubit;
+  final IHadithBookDataSource _bookDataSource;
 
   final ScrollController scrollController = ScrollController();
 
@@ -27,12 +28,13 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     this._searchCubit,
     this._getAutherByIdUseCase,
     this._hadithSearchFilterCubit,
+    this._bookDataSource,
   ) : super(HadithHomeInitial());
 
   Future<void> init() async {
     // Non-blocking warm-up so home screen opens immediately
     unawaited(_searchCubit.warmUp());
-    unawaited(InjectionManager.instance.hadithGradeService.ensureLoaded());
+    unawaited(InjectionManager.instance.gharibHadithService.ensureLoaded());
     await _initAllAuthers();
   }
 
@@ -40,15 +42,17 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   Future<HadithBookEntity> getHadithBook(HadithBooksEnum hadithBookEnum) async {
     final params = GetHadithUseCaseParams(hadithBookEnum);
     final result = await _getHadithBookUseCase(params);
-    late final HadithBookEntity hadithBook;
     return result.fold(
-      (l) => hadithBook,
-      (r) => hadithBook = r,
+      (failure) => throw Exception(failure.message),
+      (book) => book,
     );
   }
 
   Future<List<HadithBookEntity>> getHadithBooks(List<HadithBooksEnum> hadithBookEnums) async {
-    final results = await Future.wait(hadithBookEnums.map(getHadithBook));
+    final results = <HadithBookEntity>[];
+    for (final bookEnum in hadithBookEnums) {
+      results.add(await getHadithBook(bookEnum));
+    }
     return results;
   }
 
@@ -57,10 +61,24 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     result.fold((l) => [], (r) => r);
   }
 
-  //!Auther
-  Future<void> _initAllAuthers() async {
-    var result = await _getAllAuthersUseCase(NoParams());
+  //! Lightweight SQLite queries (no full-book load)
+  Future<HadithBookFullModel> getBookOverview(HadithBooksEnum hadithBooksEnum) {
+    return _bookDataSource.getBookOverview(hadithBooksEnum);
+  }
 
+  Future<HadithEntity?> getSingleHadith(int bookId, int hadithId) {
+    return _bookDataSource.getSingleHadith(bookId, hadithId);
+  }
+
+  Future<Map<String, ({HadithBookEntity bookShell, HadithEntity hadith})>> getHadithsByKeys(
+    List<(int bookId, int hadithId)> keys,
+  ) {
+    return _bookDataSource.getHadithsByKeys(keys);
+  }
+
+  //! Auther
+  Future<void> _initAllAuthers() async {
+    final result = await _getAllAuthersUseCase(NoParams());
     result.fold(
       (l) => [],
       (r) => r,
@@ -68,8 +86,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
   }
 
   Future<Auther> getAutherById(int autherId) async {
-    var result = await _getAutherByIdUseCase(GetAutherByIdUseCaseParams(autherId));
-
+    final result = await _getAutherByIdUseCase(GetAutherByIdUseCaseParams(autherId));
     return result.fold(
       (l) => Auther.empty(),
       (r) => r,
@@ -90,7 +107,7 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     );
   }
 
-  //! Search (opens immediately across ALL available books dynamically — 15 today or any count in the future)
+  //! Search (opens immediately across ALL available books dynamically)
   Future<void> searchBtnPressed() async {
     final allBooks = HadithBooksEnum.values.toList(growable: false);
     unawaited(_hadithSearchFilterCubit.updateAndSaveSelectededHadiths(allBooks));
@@ -101,11 +118,11 @@ class HadithHomeCubit extends Cubit<HadithHomeState> {
     await _searchCubit.showSearchPageByBookEnums(selectedHadithBookEnums);
   }
 
-  //! Read from storage
+  //! Read from storage (returns 0 if never opened)
   int getLastReadedHadithId(HadithBooksEnum hadithBooksEnum) {
-    var result = _getLastReadedHadithId(GetHadithUseCaseParams(hadithBooksEnum));
+    final result = _getLastReadedHadithId(GetHadithUseCaseParams(hadithBooksEnum));
     return result.fold(
-      (l) => 1,
+      (l) => 0,
       (r) => r,
     );
   }

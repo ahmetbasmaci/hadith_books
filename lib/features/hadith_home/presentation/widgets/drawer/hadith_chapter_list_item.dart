@@ -53,7 +53,7 @@ class HadithChapterListItem extends StatelessWidget {
     return ListTile(
       selected: isItemSelected,
       selectedColor: context.themeColors.onBackground,
-      textColor: chapterReaded ? context.themeColors.success.withOpacity(1) : context.themeColors.onBackground,
+      textColor: chapterReaded ? context.themeColors.success.withValues(alpha: 1) : context.themeColors.onBackground,
       leading: Text(leading, style: AppStyles.normal.bold),
       minVerticalPadding: 0,
       subtitle: Column(

@@ -41,19 +41,42 @@ class MetadataEntity {
   final int length;
   final String name;
   final String description;
+  final String nameAr;
+  final String nameEn;
+  final String descriptionAr;
+  final String descriptionEn;
 
   MetadataEntity({
     required this.autherId,
     required this.length,
     required this.name,
     required this.description,
+    this.nameAr = '',
+    this.nameEn = '',
+    this.descriptionAr = '',
+    this.descriptionEn = '',
   });
+
+  String localizedName(bool isArabic) {
+    if (isArabic) return nameAr.isNotEmpty ? nameAr : nameEn;
+    return nameEn.isNotEmpty ? nameEn : nameAr;
+  }
+
+  String localizedDescription(bool isArabic) {
+    if (isArabic) return descriptionAr.isNotEmpty ? descriptionAr : descriptionEn;
+    return descriptionEn.isNotEmpty ? descriptionEn : descriptionAr;
+  }
 
   MetadataEntity.tempData()
       : autherId = 0,
         length = 0,
         name = '',
-        description = '';
+        description = '',
+        nameAr = '',
+        nameEn = '',
+        descriptionAr = '',
+        descriptionEn = '';
+
   factory MetadataEntity.fromJson(Map<String, dynamic> json) {
     return MetadataEntity(
       autherId: json['autherId'],
@@ -69,6 +92,10 @@ class MetadataEntity {
       length: length,
       name: name,
       description: description,
+      nameAr: nameAr,
+      nameEn: nameEn,
+      descriptionAr: descriptionAr,
+      descriptionEn: descriptionEn,
     );
   }
 }
@@ -78,25 +105,37 @@ class ChapterEntity {
   final int bookId;
   final String arabic;
   final String english;
+  final int hadithCount;
+  final int firstHadithId;
+  final int lastHadithId;
 
   ChapterEntity({
     required this.id,
     required this.bookId,
     required this.arabic,
     required this.english,
+    this.hadithCount = 0,
+    this.firstHadithId = 0,
+    this.lastHadithId = 0,
   });
 
   ChapterEntity.tempData()
       : id = 0,
         bookId = 0,
         arabic = 'this is lorem some',
-        english = 'this is lorem some';
+        english = 'this is lorem some',
+        hadithCount = 0,
+        firstHadithId = 0,
+        lastHadithId = 0;
 
   ChapterEntity.empty()
       : id = 0,
         bookId = 0,
         arabic = '',
-        english = '';
+        english = '',
+        hadithCount = 0,
+        firstHadithId = 0,
+        lastHadithId = 0;
 
   factory ChapterEntity.fromJson(Map<String, dynamic> json) {
     return ChapterEntity(
@@ -104,6 +143,9 @@ class ChapterEntity {
       bookId: json['bookId'],
       arabic: json['arabic'],
       english: json['english'],
+      hadithCount: (json['hadithCount'] as num?)?.toInt() ?? 0,
+      firstHadithId: (json['firstHadithId'] as num?)?.toInt() ?? 0,
+      lastHadithId: (json['lastHadithId'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -114,12 +156,23 @@ class HadithEntity {
   final int bookId;
   final String arabic;
   final HadithEnglishInfo english;
+  final String babArabic;
+  final String babEnglish;
+  final String? gradeCode;
+  final String? scholarCode;
+  final int gradeCategory;
+
   HadithEntity({
     required this.id,
     required this.chapterId,
     required this.bookId,
     required this.arabic,
     required this.english,
+    this.babArabic = '',
+    this.babEnglish = '',
+    this.gradeCode,
+    this.scholarCode,
+    this.gradeCategory = 0,
   });
 
   HadithEntity.tempData({required bool longText})
@@ -129,7 +182,12 @@ class HadithEntity {
         arabic = longText
             ? '............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................'
             : '..................................................................................................',
-        english = HadithEnglishInfo.tempData();
+        english = HadithEnglishInfo.tempData(),
+        babArabic = '',
+        babEnglish = '',
+        gradeCode = null,
+        scholarCode = null,
+        gradeCategory = 0;
 
   factory HadithEntity.fromJson(Map<String, dynamic> json) {
     return HadithEntity(
@@ -138,8 +196,14 @@ class HadithEntity {
       bookId: json['bookId'],
       arabic: json['arabic'],
       english: HadithEnglishInfo.fromJson(json['english']),
+      babArabic: (json['babArabic'] as String?) ?? '',
+      babEnglish: (json['babEnglish'] as String?) ?? '',
+      gradeCode: json['gradeCode'] as String?,
+      scholarCode: json['scholarCode'] as String?,
+      gradeCategory: (json['gradeCategory'] as num?)?.toInt() ?? 0,
     );
   }
+
   factory HadithEntity.fromJsonFavorite(Map<String, dynamic> json) {
     return HadithEntity(
       id: json['hadithId'],
@@ -157,6 +221,11 @@ class HadithEntity {
       'bookId': bookId,
       'arabic': arabic,
       'english': english.toJson(),
+      'babArabic': babArabic,
+      'babEnglish': babEnglish,
+      'gradeCode': gradeCode,
+      'scholarCode': scholarCode,
+      'gradeCategory': gradeCategory,
     };
   }
 
@@ -179,7 +248,7 @@ class HadithEnglishInfo {
   HadithEnglishInfo.tempData()
       : narrator = 'narrator',
         text = 'this is lorem some english text,this is lorem some english text';
-  //from json
+
   factory HadithEnglishInfo.fromJson(Object json) {
     Map<String, dynamic> map = {};
     if (json is String) {
@@ -188,16 +257,13 @@ class HadithEnglishInfo {
       map = json;
     }
     return HadithEnglishInfo(
-      narrator: map['narrator'],
-      text: map['text'],
+      narrator: (map['narrator'] as String?) ?? '',
+      text: (map['text'] as String?) ?? '',
     );
   }
-// Helper function to parse the English string into a Map
-  static Map<String, dynamic> parseEnglishString(String englishString) {
-    // Remove the leading and trailing curly braces
-    String trimmed = englishString.trim().substring(1, englishString.length - 1);
 
-    // Find the indices of 'narrator=' and 'text='
+  static Map<String, dynamic> parseEnglishString(String englishString) {
+    String trimmed = englishString.trim().substring(1, englishString.length - 1);
     int narratorIndex = trimmed.indexOf('narrator=');
     int textIndex = trimmed.indexOf('text=');
 
@@ -205,13 +271,10 @@ class HadithEnglishInfo {
       throw const FormatException('Invalid format for English string');
     }
 
-    // Extract narrator (from 'narrator=' to the next comma before 'text=')
     String narrator = trimmed.substring(narratorIndex + 9, textIndex).trim();
     if (narrator.endsWith(',')) {
       narrator = narrator.substring(0, narrator.length - 1);
     }
-
-    // Extract text (everything after 'text=')
     String text = trimmed.substring(textIndex + 5).trim();
 
     return {
@@ -220,7 +283,6 @@ class HadithEnglishInfo {
     };
   }
 
-  //tojson
   Map<String, dynamic> toJson() {
     return {
       'narrator': narrator,

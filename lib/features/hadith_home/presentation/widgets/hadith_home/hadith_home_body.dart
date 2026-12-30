@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../../core/core.dart';
+import '../../../../../src/app_router.dart';
 import '../../../../../src/injection_manager.dart';
 import '../../../../features.dart';
 
@@ -76,6 +77,7 @@ class _HadithHomeBodyState extends State<HadithHomeBody> {
   Widget build(BuildContext context) {
     final isArabic = context.isArabicLang;
     final colors = context.themeColors;
+    final isWide = ResponsiveManager.isTablet(context);
 
     return Column(
       children: [
@@ -95,6 +97,8 @@ class _HadithHomeBodyState extends State<HadithHomeBody> {
                 HomeSearchBarWidget(
                   onTap: () => context.read<HadithHomeCubit>().searchBtnPressed(),
                 ),
+                const SizedBox(height: 10),
+                _buildQuickActionStrip(context, isArabic),
                 for (int i = 0; i < _categories.length; i++) ...[
                   Padding(
                     padding: EdgeInsets.fromLTRB(
@@ -127,21 +131,137 @@ class _HadithHomeBodyState extends State<HadithHomeBody> {
                       ],
                     ),
                   ),
-                  for (final book in _categories[i].books)
+                  if (isWide)
                     Padding(
-                      padding: EdgeInsets.only(
-                        left: AppSizes.screenPadding,
-                        right: AppSizes.screenPadding,
-                        bottom: 12,
+                      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+                      child: GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: _categories[i].books.length,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: 112,
+                        ),
+                        itemBuilder: (_, idx) => HadithBookItemBtn(
+                          hadithBooksEnum: _categories[i].books[idx],
+                        ),
                       ),
-                      child: HadithBookItemBtn(hadithBooksEnum: book),
-                    ),
+                    )
+                  else
+                    for (final book in _categories[i].books)
+                      Padding(
+                        padding: EdgeInsets.only(
+                          left: AppSizes.screenPadding,
+                          right: AppSizes.screenPadding,
+                          bottom: 12,
+                        ),
+                        child: HadithBookItemBtn(hadithBooksEnum: book),
+                      ),
                 ],
               ],
             ),
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildQuickActionStrip(BuildContext context, bool isArabic) {
+    final colors = context.themeColors;
+    final isDark = context.isDark;
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+      child: Column(
+        children: [
+          // Sleek 1-line compact Resume Pill (shown ONLY when the user has previously opened a book)
+          BlocBuilder<ReadingGoalCubit, ReadingGoalState>(
+            builder: (context, goalState) {
+              final lastBook = goalState.lastOpenedBook;
+              if (lastBook == null) return const SizedBox.shrink();
+              final lastId = context.read<HadithHomeCubit>().getLastReadedHadithId(lastBook);
+              if (lastId <= 0) return const SizedBox.shrink();
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Material(
+                  color: colors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => NavigatorHelper.pushNamed(
+                      AppRoutes.hadithsViewPage,
+                      arguments: {'bookId': '${lastBook.bookId}', 'hadithId': '$lastId'},
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: colors.secondary.withValues(alpha: isDark ? 0.32 : 0.2),
+                          width: 0.9,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.history_rounded, size: 18, color: colors.secondary),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${HomeStrings.continueReadingTitle(isArabic)}: ${lastBook.bookName} • #$lastId',
+                              style: AppStyles.xSmall.bold.copyWith(color: colors.onBackground),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(Icons.arrow_forward_ios_rounded, size: 13, color: colors.secondary),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          // Clean Thematic Topic Explorer Pill
+          Material(
+            color: colors.primary.withValues(alpha: isDark ? 0.16 : 0.08),
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => NavigatorHelper.pushNamed(AppRoutes.topicsPage),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: colors.primary.withValues(alpha: isDark ? 0.34 : 0.24),
+                    width: 0.9,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.account_tree_rounded, size: 18, color: colors.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        '${TopicsStrings.entryTitle(isArabic)} — ${TopicsStrings.entrySubtitle(isArabic)}',
+                        style: AppStyles.xSmall.bold.copyWith(color: colors.primary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward_ios_rounded, size: 13, color: colors.primary),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

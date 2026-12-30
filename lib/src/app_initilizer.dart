@@ -8,7 +8,8 @@ class AppInitilizer {
 
   static Future<void> init() async {
     WidgetsFlutterBinding.ensureInitialized();
-    await InjectionManager.instance.init();
+    // Initialize local storage BEFORE DI so every service/cubit reads live persisted values safely.
     await GetStorage.init();
+    await InjectionManager.instance.init();
   }
 }

@@ -198,9 +198,20 @@ class HadithCardItem extends StatelessWidget {
     final chapterTitle = HadithLocalizationHelper.getChapterTitle(
       hadithBookEntity.chapters.firstWhere(
         (element) => element.id == hadith.chapterId,
-        orElse: () => ChapterEntity.tempData(),
+        orElse: () => ChapterEntity.empty(),
       ),
     );
+    final babTitle = isTempData
+        ? ''
+        : HadithLocalizationHelper.getBabTitleForHadith(
+            hadith,
+            chapterTitle: chapterTitle,
+          );
+    final subtitleParts = <String>[
+      if (chapterTitle.isNotEmpty) chapterTitle,
+      if (babTitle.isNotEmpty) babTitle,
+    ];
+    final combinedSubtitle = subtitleParts.join(' - ');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,18 +238,20 @@ class HadithCardItem extends StatelessWidget {
                 bookId: hadith.bookId,
                 hadithId: hadith.id,
                 arabicText: hadith.arabic,
+                gradeCode: hadith.gradeCode,
+                scholarCode: hadith.scholarCode,
               ),
               const SizedBox(width: 6),
               HadithCountWidget(index: index, hadithId: hadith.id, searchText: searchText),
             ],
           ],
         ),
-        if (chapterTitle.isNotEmpty) ...[
+        if (combinedSubtitle.isNotEmpty) ...[
           SizedBox(height: AppSizes.xsmallSpace + 2),
           Text(
-            chapterTitle,
-            style: AppStyles.small.copyWith(color: colors.natural, height: 1.4),
-            maxLines: 1,
+            combinedSubtitle,
+            style: AppStyles.small.copyWith(color: colors.natural, height: 1.45),
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -299,6 +312,8 @@ class HadithCardItem extends StatelessWidget {
             bookId: hadith.bookId,
             hadithId: hadith.id,
             arabicText: hadith.arabic,
+            gradeCode: hadith.gradeCode,
+            scholarCode: hadith.scholarCode,
           ),
         ],
         const Spacer(),
@@ -369,31 +384,53 @@ class HadithCardItem extends StatelessWidget {
   }
 
   Widget _buildBookAndChapterNames(BuildContext context) {
+    final colors = context.themeColors;
     final chapterTitle = HadithLocalizationHelper.getChapterTitle(
       hadithBookEntity.chapters.firstWhere(
         (element) => element.id == hadith.chapterId,
-        orElse: () => ChapterEntity.tempData(),
+        orElse: () => ChapterEntity.empty(),
       ),
     );
+    final babTitle = isTempData
+        ? ''
+        : HadithLocalizationHelper.getBabTitleForHadith(
+            hadith,
+            chapterTitle: chapterTitle,
+          );
 
-    return Row(
-      children: <Widget>[
-        Text(
-          HadithLocalizationHelper.getBookName(hadithBookEntity),
-          style: AppStyles.small.bold.copyWith(color: context.themeColors.primary, height: 1.4),
-        ),
-        if (chapterTitle.isNotEmpty) ...[
-          Text('  •  ', style: AppStyles.small.copyWith(color: context.themeColors.natural)),
-          Expanded(
-            child: Text(
-              chapterTitle,
-              style: AppStyles.small.copyWith(color: context.themeColors.natural, height: 1.4),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: HadithLocalizationHelper.getBookName(hadithBookEntity),
+            style: AppStyles.small.bold.copyWith(color: colors.primary, height: 1.45),
           ),
+          if (chapterTitle.isNotEmpty) ...[
+            TextSpan(
+              text: ' - ',
+              style: AppStyles.small.copyWith(color: colors.natural, height: 1.45),
+            ),
+            TextSpan(
+              text: chapterTitle,
+              style: AppStyles.small.copyWith(
+                color: colors.onBackground.withValues(alpha: 0.8),
+                fontWeight: FontWeight.w600,
+                height: 1.45,
+              ),
+            ),
+          ],
+          if (babTitle.isNotEmpty) ...[
+            TextSpan(
+              text: ' - ',
+              style: AppStyles.small.copyWith(color: colors.natural, height: 1.45),
+            ),
+            TextSpan(
+              text: babTitle,
+              style: AppStyles.small.copyWith(color: colors.secondary, height: 1.45),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

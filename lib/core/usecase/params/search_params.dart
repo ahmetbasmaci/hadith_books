@@ -13,6 +13,7 @@ class SearchParams extends Equatable {
   final int offset;
   final bool includeSynonyms;
   final bool computeBookCounts;
+  final bool onlyAuthentic;
 
   const SearchParams({
     required this.hadithBookEnums,
@@ -25,6 +26,7 @@ class SearchParams extends Equatable {
     this.offset = 0,
     this.includeSynonyms = true,
     this.computeBookCounts = false,
+    this.onlyAuthentic = false,
   });
 
   @override
@@ -39,5 +41,6 @@ class SearchParams extends Equatable {
         offset,
         includeSynonyms,
         computeBookCounts,
+        onlyAuthentic,
       ];
 }

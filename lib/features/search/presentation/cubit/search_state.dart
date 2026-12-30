@@ -23,6 +23,7 @@ class SearchLoadedState extends SearchState {
   final bool isLoadingMore;
   final bool isFiltering;
   final bool usedSynonymExpansion;
+  final bool onlyAuthentic;
 
   const SearchLoadedState({
     required this.query,
@@ -36,6 +37,7 @@ class SearchLoadedState extends SearchState {
     this.isLoadingMore = false,
     this.isFiltering = false,
     this.usedSynonymExpansion = false,
+    this.onlyAuthentic = false,
   });
 
   bool get hasActiveBookFilter => selectedFilterBookIds.isNotEmpty;
@@ -52,6 +54,7 @@ class SearchLoadedState extends SearchState {
     bool? isLoadingMore,
     bool? isFiltering,
     bool? usedSynonymExpansion,
+    bool? onlyAuthentic,
   }) {
     return SearchLoadedState(
       query: query ?? this.query,
@@ -65,6 +68,7 @@ class SearchLoadedState extends SearchState {
       isLoadingMore: isLoadingMore ?? this.isLoadingMore,
       isFiltering: isFiltering ?? this.isFiltering,
       usedSynonymExpansion: usedSynonymExpansion ?? this.usedSynonymExpansion,
+      onlyAuthentic: onlyAuthentic ?? this.onlyAuthentic,
     );
   }
 
@@ -81,6 +85,7 @@ class SearchLoadedState extends SearchState {
         isLoadingMore,
         isFiltering,
         usedSynonymExpansion,
+        onlyAuthentic,
       ];
 }
 

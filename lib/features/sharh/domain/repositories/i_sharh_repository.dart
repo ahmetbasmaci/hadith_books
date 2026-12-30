@@ -11,6 +11,7 @@ abstract class ISharhRepository {
     SharhBookConfig config, {
     SharhDownloadProgressCallback? onProgress,
   });
+  void cancelDownload(int bookId);
   Future<Either<Failure, Unit>> deleteSharh(int bookId);
   Future<Either<Failure, Unit>> deleteAllSharhs();
 }

@@ -10,8 +10,11 @@ import '../../../core/helpers/hadith_book/hadith_localization_helper.dart';
 import '../../../core/services/daily_hadith_service.dart';
 import '../../../core/utils/hadith/hadith_text_parser.dart';
 
+typedef NotificationHadithTapCallback = void Function(int bookId, int hadithId);
+
 abstract class IDailyNotificationService {
-  Future<void> initialize();
+  Future<void> initialize({NotificationHadithTapCallback? onHadithTap});
+  Future<void> consumeLaunchPayload(NotificationHadithTapCallback onHadithTap);
   Future<bool> requestPermission();
   Future<void> scheduleUpcomingDailyHadiths({
     required int hour,
@@ -23,6 +26,7 @@ abstract class IDailyNotificationService {
 
 /// Schedules up to 14 unique upcoming daily hadiths (well under iOS's 64 pending limit)
 /// using `inexactAllowWhileIdle` on Android (no exact-alarm Play Store policy needed).
+/// Includes `bookId:hadithId` payload so tapping opens that exact hadith directly.
 class DailyNotificationService implements IDailyNotificationService {
   static const int _baseId = 1000;
   static const int _daysAhead = 14;
@@ -31,11 +35,26 @@ class DailyNotificationService implements IDailyNotificationService {
   final IDailyHadithService _dailyHadithService;
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  NotificationHadithTapCallback? _onHadithTap;
 
   DailyNotificationService(this._dailyHadithService);
 
+  void _dispatchPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return;
+    final parts = payload.split(':');
+    if (parts.length != 2) return;
+    final bookId = int.tryParse(parts[0]);
+    final hadithId = int.tryParse(parts[1]);
+    if (bookId != null && hadithId != null && bookId > 0 && hadithId > 0) {
+      _onHadithTap?.call(bookId, hadithId);
+    }
+  }
+
   @override
-  Future<void> initialize() async {
+  Future<void> initialize({NotificationHadithTapCallback? onHadithTap}) async {
+    if (onHadithTap != null) {
+      _onHadithTap = onHadithTap;
+    }
     if (_initialized || kIsWeb) return;
     try {
       tz.initializeTimeZones();
@@ -46,10 +65,30 @@ class DailyNotificationService implements IDailyNotificationService {
         requestSoundPermission: false,
       );
       const settings = InitializationSettings(android: androidInit, iOS: iosInit);
-      await _plugin.initialize(settings);
+      await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (response) {
+          _dispatchPayload(response.payload);
+        },
+      );
       _initialized = true;
     } catch (_) {
       // Safe no-op on unsupported desktop/test environments
+    }
+  }
+
+  @override
+  Future<void> consumeLaunchPayload(NotificationHadithTapCallback onHadithTap) async {
+    if (kIsWeb) return;
+    _onHadithTap = onHadithTap;
+    await initialize(onHadithTap: onHadithTap);
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      if (details != null && details.didNotificationLaunchApp) {
+        _dispatchPayload(details.notificationResponse?.payload);
+      }
+    } catch (_) {
+      // Safe no-op on unsupported platforms
     }
   }
 
@@ -142,6 +181,7 @@ class DailyNotificationService implements IDailyNotificationService {
               ? entry.hadith.english.text
               : entry.hadith.arabic);
       final body = bodyRaw.length > 220 ? '${bodyRaw.substring(0, 217)}...' : bodyRaw;
+      final payload = '${entry.hadith.bookId}:${entry.hadith.id}';
 
       try {
         await _plugin.zonedSchedule(
@@ -150,6 +190,7 @@ class DailyNotificationService implements IDailyNotificationService {
           body,
           scheduled,
           details,
+          payload: payload,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,

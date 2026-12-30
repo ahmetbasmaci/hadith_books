@@ -7,12 +7,21 @@ import 'i_database_manager.dart';
 import 'tables/favorite_folder_table.dart';
 import 'tables/hadith_favorite_table.dart';
 import 'tables/hadith_note_table.dart';
+import 'tables/reading_progress_table.dart';
+import 'tables/recent_search_table.dart';
 
 class DatabaseManager implements IDatabaseManager {
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 4;
   static const String _databaseName = 'hadith_book.db';
   static Database? _database;
   static const String _databaseNotOpenErrorMessage = 'Error: Database is not open !!!';
+  static final RegExp _safeIdentifierRegex = RegExp(r'^[a-zA-Z0-9_]+$');
+
+  void _assertSafeIdentifier(String identifier) {
+    if (!_safeIdentifierRegex.hasMatch(identifier)) {
+      throw ArgumentError('Unsafe SQL identifier rejected: $identifier');
+    }
+  }
 
   Future<Database> get _getDatabase async {
     _database ??= await _initDB();
@@ -31,9 +40,11 @@ class DatabaseManager implements IDatabaseManager {
         await db.execute(FavoriteFolderTable.onCreateString);
         await db.execute(FavoriteFolderTable.seedDefaultSql);
         await db.execute(HadithNoteTable.onCreateString);
+        await db.execute(ReadingProgressTable.onCreateString);
+        await db.execute(RecentSearchTable.onCreateString);
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
-        // Safe non-destructive migration — NEVER drops existing user favorites.
+        // Safe non-destructive migrations — NEVER drops existing user data.
         if (oldVersion < 3) {
           await db.execute(FavoriteFolderTable.onCreateString);
           await db.execute(FavoriteFolderTable.seedDefaultSql);
@@ -47,6 +58,10 @@ class DatabaseManager implements IDatabaseManager {
               'ADD COLUMN ${HadithFavoriteTable.folderId} INTEGER NOT NULL DEFAULT ${FavoriteFolderTable.defaultFolderId}',
             );
           }
+        }
+        if (oldVersion < 4) {
+          await db.execute(ReadingProgressTable.onCreateString);
+          await db.execute(RecentSearchTable.onCreateString);
         }
       },
     );
@@ -64,7 +79,6 @@ class DatabaseManager implements IDatabaseManager {
 
   @override
   Future<void> onUpgrade(Database db, int oldVersion, int newVersion, String tableName, String creatString) async {
-    // Kept for interface compatibility; real migrations run safely inside _initDB().
     await db.execute(creatString);
   }
 
@@ -73,6 +87,7 @@ class DatabaseManager implements IDatabaseManager {
     required String tableName,
     required Map<String, Object?> values,
   }) async {
+    _assertSafeIdentifier(tableName);
     try {
       final db = await _getDatabase;
       if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
@@ -93,6 +108,7 @@ class DatabaseManager implements IDatabaseManager {
     required Map<String, Object?> values,
     required int id,
   }) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.update(
@@ -111,6 +127,7 @@ class DatabaseManager implements IDatabaseManager {
     required String where,
     required List<Object?> whereArgs,
   }) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.update(
@@ -126,6 +143,7 @@ class DatabaseManager implements IDatabaseManager {
     required String tableName,
     required int id,
   }) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.delete(
@@ -141,6 +159,7 @@ class DatabaseManager implements IDatabaseManager {
     required String where,
     required List<Object?> whereArgs,
   }) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.delete(
@@ -156,6 +175,7 @@ class DatabaseManager implements IDatabaseManager {
     required int hadithId,
     required int bookId,
   }) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
 
@@ -172,6 +192,7 @@ class DatabaseManager implements IDatabaseManager {
 
   @override
   Future<List<Map<String, dynamic>>> getAllRows({required String tableName}) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.query(tableName, orderBy: 'id');
@@ -183,6 +204,8 @@ class DatabaseManager implements IDatabaseManager {
     required String column,
     required dynamic value,
   }) async {
+    _assertSafeIdentifier(tableName);
+    _assertSafeIdentifier(column);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.query(
@@ -226,6 +249,7 @@ class DatabaseManager implements IDatabaseManager {
 
   @override
   Future<int> getRowCount({required String tableName}) async {
+    _assertSafeIdentifier(tableName);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     final int? count = Sqflite.firstIntValue(
@@ -248,6 +272,8 @@ class DatabaseManager implements IDatabaseManager {
     required String column,
     required dynamic value,
   }) async {
+    _assertSafeIdentifier(tableName);
+    _assertSafeIdentifier(column);
     final db = await _getDatabase;
     if (!db.isOpen) throw Exception(_databaseNotOpenErrorMessage);
     return db.delete(

@@ -1,8 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 import '../config/reading_strings.dart';
 
@@ -18,6 +14,14 @@ class HadithGrade {
     required this.gradeCode,
     required this.scholarCode,
   });
+
+  factory HadithGrade.fromCodes(String gradeCode, String scholarCode) {
+    return HadithGrade(
+      category: HadithGradeService.categoryForCode(gradeCode),
+      gradeCode: gradeCode,
+      scholarCode: scholarCode,
+    );
+  }
 
   String label(bool isArabic) {
     switch (gradeCode) {
@@ -83,33 +87,21 @@ class HadithGrade {
 
 abstract class IHadithGradeService {
   Future<void> ensureLoaded();
-  HadithGrade? getGrade(int bookId, int hadithId, {String? arabicText});
-}
-
-Map<int, Map<int, List<String>>> _decodeGradesGzip(Uint8List bytes) {
-  final raw = gzip.decode(bytes);
-  final jsonMap = jsonDecode(utf8.decode(raw)) as Map<String, dynamic>;
-  final result = <int, Map<int, List<String>>>{};
-  jsonMap.forEach((bookKey, val) {
-    final bookId = int.tryParse(bookKey);
-    if (bookId == null || val is! Map<String, dynamic>) return;
-    final bookEntries = <int, List<String>>{};
-    val.forEach((hadithKey, pair) {
-      final hId = int.tryParse(hadithKey);
-      if (hId == null || pair is! List || pair.length < 2) return;
-      bookEntries[hId] = [pair[0].toString(), pair[1].toString()];
-    });
-    result[bookId] = bookEntries;
+  HadithGrade? getGrade(
+    int bookId,
+    int hadithId, {
+    String? arabicText,
+    String? gradeCode,
+    String? scholarCode,
   });
-  return result;
 }
 
+/// Zero-JSON scholarly grading resolver.
+/// Primary grades come directly from SQLite columns (`grade_code`, `scholar_code`)
+/// on each `HadithEntity`. Falls back safely to Bukhari/Muslim agreement and
+/// explicit embedded author rulings when a standalone text is provided.
 class HadithGradeService implements IHadithGradeService {
-  static const String _assetPath = 'assets/database/hadith_grades.json.gz';
-
   Map<int, Map<int, List<String>>> _grades = const {};
-  Future<void>? _loadFuture;
-  bool _loaded = false;
 
   static final RegExp _tashkeelRegex = RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200f\u200e]');
   static final RegExp _alefRegex = RegExp(r'[أإآٱ]');
@@ -117,35 +109,30 @@ class HadithGradeService implements IHadithGradeService {
   @visibleForTesting
   void loadFromMap(Map<int, Map<int, List<String>>> map) {
     _grades = map;
-    _loaded = true;
   }
 
   @override
   Future<void> ensureLoaded() async {
-    if (_loaded) return;
-    _loadFuture ??= _loadAsset();
-    try {
-      await _loadFuture;
-    } catch (_) {
-      _loadFuture = null;
-    }
-  }
-
-  Future<void> _loadAsset() async {
-    try {
-      final data = await rootBundle.load(_assetPath);
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      _grades = await compute(_decodeGradesGzip, bytes);
-      _loaded = true;
-    } catch (_) {
-      _grades = const {};
-      _loaded = true;
-    }
+    // Zero JSON loading: grades live directly inside SQLite `hadiths` table.
   }
 
   @override
-  HadithGrade? getGrade(int bookId, int hadithId, {String? arabicText}) {
-    // Bukhari (1) and Muslim (2) are universally agreed Sahih collections.
+  HadithGrade? getGrade(
+    int bookId,
+    int hadithId, {
+    String? arabicText,
+    String? gradeCode,
+    String? scholarCode,
+  }) {
+    // 1. Precomputed SQLite columns (instant, zero RAM overhead)
+    if (gradeCode != null &&
+        gradeCode.isNotEmpty &&
+        scholarCode != null &&
+        scholarCode.isNotEmpty) {
+      return HadithGrade.fromCodes(gradeCode, scholarCode);
+    }
+
+    // 2. Bukhari (1) and Muslim (2) are universally agreed Sahih collections.
     if (bookId == 1) {
       return const HadithGrade(
         category: HadithGradeCategory.sahih,
@@ -161,21 +148,16 @@ class HadithGradeService implements IHadithGradeService {
       );
     }
 
-    // Lookup in offline verified scholarly grading map (books 3..7).
+    // 3. Optional test-injected map
     final bookMap = _grades[bookId];
     if (bookMap != null) {
       final pair = bookMap[hadithId];
       if (pair != null && pair.length >= 2) {
-        return HadithGrade(
-          category: _categoryForCode(pair[0]),
-          gradeCode: pair[0],
-          scholarCode: pair[1],
-        );
+        return HadithGrade.fromCodes(pair[0], pair[1]);
       }
     }
 
-    // Fallback: extract explicit scholarly rulings embedded in the Arabic text
-    // (covers Riyad as-Salihin, Bulugh al-Maram, Nawawi 40, Qudsi 40, and Tirmidhi).
+    // 4. Fallback: extract explicit scholarly rulings embedded in Arabic text
     if (arabicText != null && arabicText.isNotEmpty) {
       return _extractEmbeddedGrade(bookId, arabicText);
     }
@@ -259,7 +241,7 @@ class HadithGradeService implements IHadithGradeService {
     return null;
   }
 
-  static HadithGradeCategory _categoryForCode(String code) {
+  static HadithGradeCategory categoryForCode(String code) {
     switch (code) {
       case 'S':
       case 'AG':

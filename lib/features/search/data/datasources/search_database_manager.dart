@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../../core/core.dart';
@@ -17,6 +18,9 @@ abstract class ISearchDatabaseManager {
   Future<void> close();
 }
 
+/// Manages the single unified read-only SQLite content database (`hadith_search.db`).
+/// Stored inside `ApplicationSupportDirectory` (outside backed-up `databases/` dir)
+/// so cloud backups stay tiny and strictly reserved for user data (`hadith_book.db`).
 class SearchDatabaseManager implements ISearchDatabaseManager {
   final ILocalStorage _localStorage;
   Database? _db;
@@ -42,9 +46,26 @@ class SearchDatabaseManager implements ISearchDatabaseManager {
     await database;
   }
 
+  Future<void> _cleanupLegacyDbIfPresent(String newDbPath) async {
+    try {
+      final legacyDir = await getDatabasesPath();
+      final legacyPath = p.join(legacyDir, AppJsonPaths.searchDatabaseFileName);
+      if (legacyPath != newDbPath) {
+        final legacyFile = File(legacyPath);
+        if (await legacyFile.exists()) {
+          await legacyFile.delete();
+        }
+      }
+    } catch (_) {
+      // Safe best-effort cleanup
+    }
+  }
+
   Future<Database> _initDatabase() async {
-    final dbDir = await getDatabasesPath();
-    final dbPath = p.join(dbDir, AppJsonPaths.searchDatabaseFileName);
+    final supportDir = await getApplicationSupportDirectory();
+    final dbPath = p.join(supportDir.path, 'content', AppJsonPaths.searchDatabaseFileName);
+    await _cleanupLegacyDbIfPresent(dbPath);
+
     final savedVersion = _localStorage.read<int>(AppStorageKeys.searchDbVersion) ?? 0;
     final dbFile = File(dbPath);
     final needsExtract = !await dbFile.exists() || savedVersion < AppJsonPaths.searchDatabaseSchemaVersion;
@@ -56,7 +77,6 @@ class SearchDatabaseManager implements ISearchDatabaseManager {
 
     final db = await openDatabase(dbPath, readOnly: true);
 
-    // Double-check schema version inside the DB in case storage was cleared or updated externally
     try {
       final rows = await db.query(
         'meta',
@@ -73,7 +93,7 @@ class SearchDatabaseManager implements ISearchDatabaseManager {
         return openDatabase(dbPath, readOnly: true);
       }
     } catch (e) {
-      PrinterHelper.printError('Search DB meta check failed, re-extracting: $e');
+      PrinterHelper.printError('Content DB meta check failed, re-extracting: $e');
       await db.close();
       await _extractDatabaseAsset(dbPath);
       await _localStorage.write(AppStorageKeys.searchDbVersion, AppJsonPaths.searchDatabaseSchemaVersion);
@@ -84,7 +104,7 @@ class SearchDatabaseManager implements ISearchDatabaseManager {
   }
 
   Future<void> _extractDatabaseAsset(String targetPath) async {
-    final start = PrinterHelper.printStartTimer('extractSearchDb');
+    final start = PrinterHelper.printStartTimer('extractContentDbV3');
     final byteData = await rootBundle.load(AppJsonPaths.searchDatabaseAsset);
     final compressed = byteData.buffer.asUint8List(byteData.offsetInBytes, byteData.lengthInBytes);
     final decompressed = await compute(_decompressGzip, compressed);
@@ -100,7 +120,7 @@ class SearchDatabaseManager implements ISearchDatabaseManager {
       await targetFile.delete();
     }
     await tempFile.rename(targetPath);
-    PrinterHelper.printEndTimer('extractSearchDb', start);
+    PrinterHelper.printEndTimer('extractContentDbV3', start);
   }
 
   @override

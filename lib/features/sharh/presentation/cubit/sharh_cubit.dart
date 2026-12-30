@@ -94,6 +94,12 @@ class SharhCubit extends Cubit<SharhState> {
     );
   }
 
+  void cancelDownload(int bookId) {
+    _repository.cancelDownload(bookId);
+    final cleanedActive = Map<int, SharhDownloadStatus>.from(state.activeDownloads)..remove(bookId);
+    emit(state.copyWith(activeDownloads: cleanedActive, clearError: true));
+  }
+
   Future<bool> deleteSharh(int bookId) async {
     if (state.isDeleting(bookId) || state.isDownloading(bookId)) return false;
 

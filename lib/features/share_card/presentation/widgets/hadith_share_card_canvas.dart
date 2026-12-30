@@ -14,6 +14,9 @@ class HadithShareCardCanvas extends StatelessWidget {
     required this.hideSanad,
     required this.fontFamily,
     required this.fontSize,
+    this.overrideDisplayText,
+    this.slideIndex,
+    this.totalSlides,
   });
 
   final HadithEntity hadith;
@@ -23,14 +26,18 @@ class HadithShareCardCanvas extends StatelessWidget {
   final bool hideSanad;
   final String fontFamily;
   final double fontSize;
+  final String? overrideDisplayText;
+  final int? slideIndex;
+  final int? totalSlides;
 
   @override
   Widget build(BuildContext context) {
     final isArabic = context.isArabicLang;
-    final rawText = isArabic
-        ? hadith.arabic
-        : (hadith.english.text.isNotEmpty ? hadith.english.text : hadith.arabic);
-    final displayText = isArabic
+    final rawText = overrideDisplayText ??
+        (isArabic
+            ? hadith.arabic
+            : (hadith.english.text.isNotEmpty ? hadith.english.text : hadith.arabic));
+    final displayText = (overrideDisplayText == null && isArabic)
         ? HadithTextParser.formatText(rawText, hideSanad: hideSanad)
         : rawText;
 
@@ -38,9 +45,26 @@ class HadithShareCardCanvas extends StatelessWidget {
       hadith.bookId,
       hadith.id,
       arabicText: hadith.arabic,
+      gradeCode: hadith.gradeCode,
+      scholarCode: hadith.scholarCode,
     );
     final bookName = HadithLocalizationHelper.getBookName(bookEntity);
+    final chapterEntity = bookEntity.chapters.firstWhere(
+      (element) => element.id == hadith.chapterId,
+      orElse: () => ChapterEntity.empty(),
+    );
+    final chapterTitle = (isArabic ? chapterEntity.arabic : chapterEntity.english).trim();
+    final babTitle = HadithLocalizationHelper.getBabTitleForHadith(
+      hadith,
+      chapterTitle: chapterTitle,
+    );
+    final breadcrumbParts = <String>[
+      if (chapterTitle.isNotEmpty) chapterTitle,
+      if (babTitle.isNotEmpty) babTitle,
+    ];
+    final breadcrumb = breadcrumbParts.join(' - ');
     final minHeight = format == HadithCardFormat.story ? 580.0 : 360.0;
+    final showSlideBadge = totalSlides != null && totalSlides! > 1 && slideIndex != null;
 
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
@@ -112,7 +136,7 @@ class HadithShareCardCanvas extends StatelessWidget {
                         child: Text(
                           '$bookName • #${hadith.id}',
                           style: TextStyle(
-                            fontFamily: AppFontsEnum.uthmanic.name,
+                            fontFamily: AppFontsEnum.naskh.name,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             color: template.accent,
@@ -129,7 +153,7 @@ class HadithShareCardCanvas extends StatelessWidget {
                           child: Text(
                             grade.label(isArabic),
                             style: TextStyle(
-                              fontFamily: AppFontsEnum.uthmanic.name,
+                              fontFamily: AppFontsEnum.naskh.name,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               color: template.accent,
@@ -138,10 +162,24 @@ class HadithShareCardCanvas extends StatelessWidget {
                         ),
                     ],
                   ),
+                  if (breadcrumb.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      breadcrumb,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppFontsEnum.naskh.name,
+                        fontSize: 10.5,
+                        color: template.secondaryText,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 18),
-              // Main hadith text with prophetic speech accent
               _buildFormattedHadithText(
                 rawText: rawText,
                 displayText: displayText,
@@ -149,7 +187,7 @@ class HadithShareCardCanvas extends StatelessWidget {
                 fontSize: fontSize,
               ),
               const SizedBox(height: 18),
-              // Footer brand watermark
+              // Footer brand watermark + optional carousel slide indicator
               Column(
                 children: [
                   Divider(
@@ -173,12 +211,31 @@ class HadithShareCardCanvas extends StatelessWidget {
                       Text(
                         ShareCardStrings.appWatermark(isArabic),
                         style: TextStyle(
-                          fontFamily: AppFontsEnum.uthmanic.name,
+                          fontFamily: AppFontsEnum.naskh.name,
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,
                           color: template.secondaryText,
                         ),
                       ),
+                      if (showSlideBadge) ...[
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: template.badgeBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            '${slideIndex! + 1} / $totalSlides',
+                            style: TextStyle(
+                              fontFamily: AppFontsEnum.naskh.name,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: template.accent,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -211,9 +268,10 @@ class HadithShareCardCanvas extends StatelessWidget {
       );
     }
 
+    final shouldHide = overrideDisplayText == null && hideSanad;
     final parsed = HadithTextParser.parseArabic(rawText);
     final hasNonSanad = parsed.any((s) => s.type != HadithSegmentType.sanad);
-    final filtered = (hideSanad && hasNonSanad)
+    final filtered = (shouldHide && hasNonSanad)
         ? parsed.where((s) => s.type != HadithSegmentType.sanad).toList()
         : parsed;
 
@@ -221,7 +279,7 @@ class HadithShareCardCanvas extends StatelessWidget {
     final spans = <TextSpan>[];
     for (int i = 0; i < filtered.length; i++) {
       String txt = filtered[i].text;
-      if (i == 0 && hideSanad) txt = txt.replaceFirst(trimRegex, '');
+      if (i == 0 && shouldHide) txt = txt.replaceFirst(trimRegex, '');
       if (txt.isEmpty) continue;
       TextStyle style = baseStyle;
       if (filtered[i].type == HadithSegmentType.sanad) {

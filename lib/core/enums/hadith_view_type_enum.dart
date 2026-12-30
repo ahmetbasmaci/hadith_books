@@ -10,8 +10,6 @@ extension HadithViewTypeEnumExtension on HadithViewTypeEnum {
         return AppStrings.of(AppConstants.context).scrolllable;
       case HadithViewTypeEnum.listView:
         return AppStrings.of(AppConstants.context).listView;
-      default:
-        return '';
     }
   }
 }

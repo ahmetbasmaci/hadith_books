@@ -83,51 +83,60 @@ class FavoriteCubit extends Cubit<FavoriteState> {
   }
 
   Future<List<HadithBookEntity>> getHadithBooks(List<HadithBooksEnum> hadithBooksEnums) async {
-    //get all saved hadiths
-    List<HadithEntity> allSavedHadiths = await getFavoriteHadiths();
+    final allSavedHadiths = await getFavoriteHadiths();
+    final allowedBookIds = hadithBooksEnums.map((e) => e.bookId).toSet();
+    final selectedHadiths = allSavedHadiths.where((h) => allowedBookIds.contains(h.bookId)).toList();
 
-    //get all unic book ids from saved hadiths
-    List<int> bookIds = allSavedHadiths.map((e) => e.bookId).toSet().toList();
-
-    //get books enums from book ids
-    var hadithBooksEnumsFromSavedHadiths =
-        hadithBooksEnums.where((element) => bookIds.contains(element.bookId)).toList();
-
-    //create less data to get from server
-    var hadithBooksEnumsLess = hadithBooksEnums.length > hadithBooksEnumsFromSavedHadiths.length
-        ? hadithBooksEnumsFromSavedHadiths
-        : hadithBooksEnums;
-
-    //get books from data set
-    List<HadithBookEntity> hadithBookEntities = await _hadithHomeCubit.getHadithBooks(hadithBooksEnumsLess);
-
-    //get hadiths from saved hadiths
-    List<HadithEntity> selectedHadiths = allSavedHadiths
-        .where((element) => hadithBooksEnumsLess.any((enumElement) => enumElement.bookId == element.bookId))
-        .toList();
-
-    for (var hadithBookEntity in hadithBookEntities) {
-      hadithBookEntity.hadiths.clear();
-      for (var hadith in selectedHadiths) {
-        if (hadith.bookId == hadithBookEntity.id) {
-          hadithBookEntity.hadiths.add(hadith);
-        }
-      }
+    if (selectedHadiths.isEmpty) {
+      return const [];
     }
 
-    return hadithBookEntities;
+    final enrichedMap = await _hadithHomeCubit.getHadithsByKeys(
+      [for (final h in selectedHadiths) (h.bookId, h.id)],
+    );
+
+    final grouped = <int, List<HadithEntity>>{};
+    for (final saved in selectedHadiths) {
+      final enriched = enrichedMap['${saved.bookId}_${saved.id}']?.hadith ?? saved;
+      grouped.putIfAbsent(saved.bookId, () => <HadithEntity>[]).add(enriched);
+    }
+
+    final result = <HadithBookEntity>[];
+    for (final bookEnum in hadithBooksEnums) {
+      final items = grouped[bookEnum.bookId];
+      if (items == null || items.isEmpty) continue;
+      final overview = await _hadithHomeCubit.getBookOverview(bookEnum);
+      result.add(
+        HadithBookEntity(
+          id: overview.hadithBook.id,
+          metadata: overview.hadithBook.metadata,
+          chapters: overview.hadithBook.chapters,
+          hadiths: List<HadithEntity>.from(items),
+        ),
+      );
+    }
+
+    return result;
   }
 
   void removeItemFromList(HadithEntity hadithEntity) {
     if (state is FavoriteLoadedState) {
-      var hadithBookEntities = (state as FavoriteLoadedState).selectedHadithBookEntitys;
-      for (var hadithBook in hadithBookEntities) {
-        if (hadithBook.id != hadithEntity.bookId) continue;
-        hadithBook.hadiths.removeWhere((element) => element.id == hadithEntity.id);
-      }
+      final current = state as FavoriteLoadedState;
+      final updatedBooks = <HadithBookEntity>[
+        for (final hadithBook in current.selectedHadithBookEntitys)
+          if (hadithBook.id == hadithEntity.bookId)
+            HadithBookEntity(
+              id: hadithBook.id,
+              metadata: hadithBook.metadata,
+              chapters: hadithBook.chapters,
+              hadiths: hadithBook.hadiths.where((element) => element.id != hadithEntity.id).toList(),
+            )
+          else
+            hadithBook,
+      ];
 
       if (isClosed) return;
-      emit((state as FavoriteLoadedState).copyWith(selectedHadithBookEntitys: hadithBookEntities));
+      emit(current.copyWith(selectedHadithBookEntitys: updatedBooks));
     }
   }
 

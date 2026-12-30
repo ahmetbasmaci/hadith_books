@@ -37,6 +37,11 @@ class SearchHadithInfoModel {
           narrator: (row['english_narrator'] as String?) ?? '',
           text: (row['english_text'] as String?) ?? '',
         ),
+        babArabic: (row['bab_arabic'] as String?) ?? '',
+        babEnglish: (row['bab_english'] as String?) ?? '',
+        gradeCode: row['grade_code'] as String?,
+        scholarCode: row['scholar_code'] as String?,
+        gradeCategory: (row['grade_category'] as num?)?.toInt() ?? 0,
       );
     }
 
@@ -70,6 +75,7 @@ class SearchHadithInfoModel {
 class SearchPageResult {
   final List<SearchHadithInfoModel> items;
   final int totalCount;
+  final int unfilteredTotalCount;
   final Map<int, int> bookResultCounts;
   final List<String> highlightTerms;
   final bool hasMore;
@@ -78,6 +84,7 @@ class SearchPageResult {
   const SearchPageResult({
     required this.items,
     required this.totalCount,
+    this.unfilteredTotalCount = 0,
     this.bookResultCounts = const {},
     required this.highlightTerms,
     required this.hasMore,
@@ -87,6 +94,7 @@ class SearchPageResult {
   const SearchPageResult.empty()
       : items = const [],
         totalCount = 0,
+        unfilteredTotalCount = 0,
         bookResultCounts = const {},
         highlightTerms = const [],
         hasMore = false,

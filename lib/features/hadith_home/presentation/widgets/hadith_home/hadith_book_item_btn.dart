@@ -10,6 +10,7 @@ class HadithBookItemBtn extends StatelessWidget {
     required this.hadithBooksEnum,
   });
   final HadithBooksEnum hadithBooksEnum;
+
   @override
   Widget build(BuildContext context) {
     return StatefulBuilder(
@@ -19,10 +20,10 @@ class HadithBookItemBtn extends StatelessWidget {
           onTap: () async {
             await NavigatorHelper.pushNamed(
               AppRoutes.hadithsViewPage,
-              extra: HadithBooksEnumCodec().encoder.convert(hadithBooksEnum),
+              arguments: {'bookId': '${hadithBooksEnum.bookId}'},
             );
             if (context.mounted) {
-              setState(() {}); //in order to update raeded percent after returning from hadithsViewPage
+              setState(() {});
             }
           },
           child: HadithBookItem(hadithBooksEnum: hadithBooksEnum),

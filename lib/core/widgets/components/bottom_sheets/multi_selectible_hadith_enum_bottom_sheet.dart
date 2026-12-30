@@ -176,7 +176,7 @@ class _MultiSelectSheetBodyState extends State<_MultiSelectSheetBody> {
                     index: index,
                     columnCount: 2,
                     child: Material(
-                      color: isSelected ? colors.primary.withOpacity(context.isDark ? 0.2 : 0.12) : colors.surface,
+                      color: isSelected ? colors.primary.withValues(alpha: context.isDark ? 0.2 : 0.12) : colors.surface,
                       borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
@@ -187,7 +187,7 @@ class _MultiSelectSheetBodyState extends State<_MultiSelectSheetBody> {
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
                             border: Border.all(
-                              color: isSelected ? colors.primary : colors.natural.withOpacity(0.3),
+                              color: isSelected ? colors.primary : colors.natural.withValues(alpha: 0.3),
                               width: isSelected ? 1.5 : 1,
                             ),
                           ),

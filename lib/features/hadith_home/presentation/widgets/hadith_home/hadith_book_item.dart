@@ -19,7 +19,7 @@ class HadithBookItem extends StatelessWidget {
     final isDark = context.isDark;
     final isArabic = context.isArabicLang;
     final lastReadId = context.read<HadithHomeCubit>().getLastReadedHadithId(hadithBooksEnum);
-    final percent = (lastReadId / hadithBooksEnum.hadithsCount).clamp(0.0, 1.0);
+    final percent = lastReadId <= 0 ? 0.0 : (lastReadId / hadithBooksEnum.hadithsCount).clamp(0.0, 1.0);
     final progressColor = colors.progress(percent);
 
     return Container(
@@ -123,7 +123,7 @@ class HadithBookItem extends StatelessWidget {
             onPressed: () {
               NavigatorHelper.pushNamed(
                 AppRoutes.autherPage,
-                extra: HadithBooksEnumCodec().encoder.convert(hadithBooksEnum),
+                arguments: {'bookId': '${hadithBooksEnum.bookId}'},
               );
             },
             icon: AppIcons.info,

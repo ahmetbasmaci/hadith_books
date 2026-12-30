@@ -5,7 +5,7 @@ import '../../../../core/core.dart';
 import '../../../../src/app_router.dart';
 import '../../../features.dart';
 
-/// Nested Settings sub-page for Hadith Commentaries Library & Grading Methodology.
+/// Nested Settings sub-page for Hadith Commentaries Library, Grading Methodology & Backup.
 class SettingsScholarlyPage extends StatelessWidget {
   const SettingsScholarlyPage({super.key});
 
@@ -46,6 +46,14 @@ class SettingsScholarlyPage extends StatelessWidget {
             title: GradingMethodologyStrings.entryTitle(isArabic),
             subtitle: GradingMethodologyStrings.entrySubtitle(isArabic),
             onTap: () => NavigatorHelper.pushNamed(AppRoutes.gradingMethodologyPage),
+          ),
+          const SizedBox(height: 12),
+          SettingsCategoryCard(
+            icon: Icons.cloud_sync_rounded,
+            iconColor: colors.warning,
+            title: BackupStrings.settingsTitle(isArabic),
+            subtitle: BackupStrings.settingsSubtitle(isArabic),
+            onTap: () => BackupRestoreSheet.show(context),
           ),
         ],
       ),

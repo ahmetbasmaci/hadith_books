@@ -71,4 +71,7 @@ class ReadingStrings {
       isArabic ? 'الحافظ ابن حجر العسقلاني' : 'Al-Hafiz Ibn Hajar al-Asqalani';
   static String scholarEmbedded(bool isArabic) =>
       isArabic ? 'مُضمّن في الكتاب' : 'In-text ruling';
+
+  static String babLabel(bool isArabic) =>
+      isArabic ? 'الباب' : 'Sub-chapter';
 }

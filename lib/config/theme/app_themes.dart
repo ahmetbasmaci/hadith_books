@@ -2,71 +2,176 @@ import 'package:flutter/material.dart';
 import '../../core/core.dart';
 import 'theme_colors.dart';
 
-class AppThemes {
-  static List<ThemeData> themes = [_light, _dark].toList();
+enum AppThemeMode {
+  light,
+  sepia,
+  dark,
+  amoled,
+}
 
-  static ThemeColors get lightColor => ThemeColors(
+extension AppThemeModeExtension on AppThemeMode {
+  String label(bool isArabic) {
+    switch (this) {
+      case AppThemeMode.light:
+        return isArabic ? 'فاتح' : 'Light';
+      case AppThemeMode.sepia:
+        return isArabic ? 'ورقي دافئ' : 'Sepia Paper';
+      case AppThemeMode.dark:
+        return isArabic ? 'داكن' : 'Dark';
+      case AppThemeMode.amoled:
+        return isArabic ? 'ليلي عميق' : 'AMOLED';
+    }
+  }
+
+  static AppThemeMode fromStorage(String? value) {
+    switch (value) {
+      case 'sepia':
+        return AppThemeMode.sepia;
+      case 'dark':
+        return AppThemeMode.dark;
+      case 'amoled':
+        return AppThemeMode.amoled;
+      case 'light':
+      default:
+        return AppThemeMode.light;
+    }
+  }
+}
+
+class AppThemes {
+  static final List<ThemeData> themes = [
+    themeFor(AppThemeMode.light),
+    themeFor(AppThemeMode.sepia),
+    themeFor(AppThemeMode.dark),
+    themeFor(AppThemeMode.amoled),
+  ];
+
+  static ThemeColors get lightColor => const ThemeColors(
         brightness: Brightness.light,
-        background: const Color(0xFFF5F5F5),
-        primary: const Color.fromARGB(255, 76, 107, 50),
-        secondary: const Color.fromARGB(255, 0, 75, 121),
-        third: const Color(0xFFa3ee02),
-        natural: const Color(0xFF6B6A7D),
-        success: const Color.fromARGB(255, 25, 135, 76),
-        error: const Color.fromARGB(255, 185, 42, 34),
-        warning: const Color.fromARGB(255, 184, 106, 22),
+        background: Color(0xFFF4F6F2),
+        primary: Color(0xFF3E6234),
+        secondary: Color(0xFF1B4D6E),
+        third: Color(0xFF7EA15B),
+        natural: Color(0xFF636870),
+        success: Color(0xFF1B7F4B),
+        error: Color(0xFFB4302A),
+        warning: Color(0xFFB4690E),
         onError: Colors.white,
         onSuccess: Colors.white,
         surface: Colors.white,
-        onBackground: const Color(0xFF1A1A1A),
-        copyBtn: const Color.fromARGB(255, 37, 131, 185),
-        shareBtn: const Color.fromARGB(255, 81, 37, 185),
-        favoriteBtn: const Color.fromARGB(255, 68, 152, 28),
-        noteBtn: const Color(0xFFC87A14),
-        sanadText: const Color(0xFF5D6B7A),
-        propheticText: const Color(0xFF2E5A27),
-        gradeSahih: const Color(0xFF1B7F4B),
-        gradeHasan: const Color(0xFF0E6BA8),
-        gradeDaif: const Color(0xFFB4690E),
-        noteSurface: const Color(0xFFFFF8E7),
+        onBackground: Color(0xFF171C16),
+        copyBtn: Color(0xFF28607A),
+        shareBtn: Color(0xFF3E6234),
+        favoriteBtn: Color(0xFF2E7D32),
+        noteBtn: Color(0xFFA86A14),
+        sanadText: Color(0xFF5D6A74),
+        propheticText: Color(0xFF2A5423),
+        gradeSahih: Color(0xFF1B7F4B),
+        gradeHasan: Color(0xFF0E6BA8),
+        gradeDaif: Color(0xFFB4690E),
+        noteSurface: Color(0xFFFFF8E9),
       );
 
-  static ThemeColors get darkColor => ThemeColors(
+  static ThemeColors get sepiaColor => const ThemeColors(
+        brightness: Brightness.light,
+        background: Color(0xFFF1E8D6),
+        primary: Color(0xFF425D31),
+        secondary: Color(0xFF7A5226),
+        third: Color(0xFF8C7242),
+        natural: Color(0xFF6E6254),
+        success: Color(0xFF2C6B42),
+        error: Color(0xFFA3392A),
+        warning: Color(0xFF9E6215),
+        onError: Colors.white,
+        onSuccess: Colors.white,
+        surface: Color(0xFFFBF6EA),
+        onBackground: Color(0xFF292017),
+        copyBtn: Color(0xFF5E5343),
+        shareBtn: Color(0xFF425D31),
+        favoriteBtn: Color(0xFF3F6B36),
+        noteBtn: Color(0xFF9A611C),
+        sanadText: Color(0xFF7A6D5E),
+        propheticText: Color(0xFF2C5021),
+        gradeSahih: Color(0xFF2C6B42),
+        gradeHasan: Color(0xFF285F82),
+        gradeDaif: Color(0xFF9E6215),
+        noteSurface: Color(0xFFF3E7CE),
+      );
+
+  static ThemeColors get darkColor => const ThemeColors(
         brightness: Brightness.dark,
-        background: const Color(0xFF121212),
-        primary: const Color(0xFFb5e08c),
-        secondary: const Color(0xFFA2CAF4),
-        third: const Color(0xFFa3ee02),
-        natural: const Color(0xFF9E9CB0),
-        success: const Color(0xFF8BD7A0),
-        error: const Color(0xFFFFAC9A),
-        warning: const Color(0xFFFFB876),
-        onError: const Color(0xFF1F1F1F),
-        onSuccess: const Color(0xFF122316),
-        surface: const Color(0xFF1E1E1E),
-        onBackground: const Color(0xFFF2F2F2),
-        copyBtn: const Color.fromARGB(255, 40, 84, 109),
-        shareBtn: const Color.fromARGB(255, 109, 40, 84),
-        favoriteBtn: const Color.fromARGB(255, 84, 185, 37),
-        noteBtn: const Color(0xFFE5A94E),
-        sanadText: const Color(0xFF94A3B8),
-        propheticText: const Color(0xFFD5ED9F),
-        gradeSahih: const Color(0xFF6EE7A8),
-        gradeHasan: const Color(0xFF7CC4FA),
-        gradeDaif: const Color(0xFFF6C177),
-        noteSurface: const Color(0xFF2A261C),
+        background: Color(0xFF111413),
+        primary: Color(0xFFA8D88A),
+        secondary: Color(0xFF8EC5EC),
+        third: Color(0xFF92C26D),
+        natural: Color(0xFF9BA1A8),
+        success: Color(0xFF7ED9A4),
+        error: Color(0xFFFFA395),
+        warning: Color(0xFFFFC178),
+        onError: Color(0xFF1F1F1F),
+        onSuccess: Color(0xFF112417),
+        surface: Color(0xFF1A1F1C),
+        onBackground: Color(0xFFEDF1EB),
+        copyBtn: Color(0xFF7EB4D4),
+        shareBtn: Color(0xFFA8D88A),
+        favoriteBtn: Color(0xFF8BD78A),
+        noteBtn: Color(0xFFE5AE54),
+        sanadText: Color(0xFF94A3AF),
+        propheticText: Color(0xFFD2EE9E),
+        gradeSahih: Color(0xFF6EE7A8),
+        gradeHasan: Color(0xFF7CC4FA),
+        gradeDaif: Color(0xFFF6C177),
+        noteSurface: Color(0xFF27241B),
       );
 
-  static final ThemeData _light = _setTheme(lightColor);
+  static ThemeColors get amoledColor => const ThemeColors(
+        brightness: Brightness.dark,
+        background: Color(0xFF000000),
+        primary: Color(0xFFB2E294),
+        secondary: Color(0xFF95CBF0),
+        third: Color(0xFF9AD078),
+        natural: Color(0xFF969CA3),
+        success: Color(0xFF7EE0A6),
+        error: Color(0xFFFFA699),
+        warning: Color(0xFFFFC57D),
+        onError: Color(0xFF141414),
+        onSuccess: Color(0xFF0C1E12),
+        surface: Color(0xFF101311),
+        onBackground: Color(0xFFF2F5F0),
+        copyBtn: Color(0xFF82B8D9),
+        shareBtn: Color(0xFFB2E294),
+        favoriteBtn: Color(0xFF91DD90),
+        noteBtn: Color(0xFFECB35A),
+        sanadText: Color(0xFF8F9CA8),
+        propheticText: Color(0xFFD8F2A6),
+        gradeSahih: Color(0xFF72EBAE),
+        gradeHasan: Color(0xFF82C8FC),
+        gradeDaif: Color(0xFFF8C77F),
+        noteSurface: Color(0xFF1E1B13),
+      );
 
-  static final ThemeData _dark = _setTheme(darkColor);
+  static ThemeColors colorsFor(AppThemeMode mode) {
+    switch (mode) {
+      case AppThemeMode.light:
+        return lightColor;
+      case AppThemeMode.sepia:
+        return sepiaColor;
+      case AppThemeMode.dark:
+        return darkColor;
+      case AppThemeMode.amoled:
+        return amoledColor;
+    }
+  }
+
+  static ThemeData themeFor(AppThemeMode mode) => _setTheme(colorsFor(mode));
 
   static ThemeData _setTheme(ThemeColors themeColors) {
     final isDark = themeColors.brightness == Brightness.dark;
-    final onPrimary = isDark ? const Color(0xFF14210B) : Colors.white;
+    final onPrimary = isDark ? const Color(0xFF12200B) : Colors.white;
     final onSecondary = isDark ? const Color(0xFF0A2239) : Colors.white;
 
     return ThemeData(
+      extensions: <ThemeExtension<dynamic>>[themeColors],
       colorScheme: isDark
           ? ColorScheme.dark(
               primary: themeColors.primary,
@@ -92,7 +197,6 @@ class AppThemes {
       scaffoldBackgroundColor: themeColors.background,
       iconTheme: _appIconThemeData(themeColors),
       iconButtonTheme: _appIconButtonThemeData(themeColors),
-      // textTheme: _appTextTheme(themeColors),
       dialogTheme: _appDialogTheme(themeColors),
       listTileTheme: _appListTileThemeData(themeColors),
       cardTheme: _cardTheme(themeColors),
@@ -106,12 +210,12 @@ class AppThemes {
   static SliderThemeData _sliderTheme(ThemeColors themeColors) {
     return SliderThemeData(
       trackHeight: 3,
-      trackShape: RoundedRectSliderTrackShape(),
-      thumbShape: RoundSliderThumbShape(enabledThumbRadius: 8),
-      overlayShape: RoundSliderOverlayShape(overlayRadius: 15),
+      trackShape: const RoundedRectSliderTrackShape(),
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 15),
       valueIndicatorTextStyle: AppStyles.normal.bold.copyWith(color: themeColors.onBackground),
       valueIndicatorColor: themeColors.background,
-      valueIndicatorShape: PaddleSliderValueIndicatorShape(),
+      valueIndicatorShape: const PaddleSliderValueIndicatorShape(),
     );
   }
 
@@ -140,15 +244,6 @@ class AppThemes {
     );
   }
 
-  // static TextTheme _appTextTheme(ThemeColors themeColors) {
-  //   String fontFamily = AppFonts.naskh.name;
-  //   return TextTheme(
-  //     titleLarge: TextStyle(fontFamily: fontFamily, fontSize: 23),
-  //     titleMedium: TextStyle(fontFamily: fontFamily, fontSize: 21),
-  //     bodyMedium: TextStyle(fontFamily: fontFamily, fontSize: 17),
-  //   );
-  // }
-
   static ListTileThemeData _appListTileThemeData(ThemeColors themeColors) {
     return ListTileThemeData(
       tileColor: Colors.transparent,
@@ -161,7 +256,7 @@ class AppThemes {
 
   static DialogThemeData _appDialogTheme(ThemeColors themeColors) {
     return DialogThemeData(
-      backgroundColor: themeColors.background,
+      backgroundColor: themeColors.surface,
       elevation: 0,
     );
   }
@@ -169,8 +264,8 @@ class AppThemes {
   static CardThemeData _cardTheme(ThemeColors themeColors) {
     return CardThemeData(
       color: themeColors.surface,
-      elevation: themeColors.brightness == Brightness.dark ? 2 : 3,
-      shadowColor: Colors.black.withValues(alpha: themeColors.brightness == Brightness.dark ? 0.45 : 0.14),
+      elevation: themeColors.brightness == Brightness.dark ? 1.5 : 2.5,
+      shadowColor: Colors.black.withValues(alpha: themeColors.brightness == Brightness.dark ? 0.45 : 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppSizes.borderRadius),
       ),
@@ -178,7 +273,7 @@ class AppThemes {
   }
 
   static ElevatedButtonThemeData _elevatedButtonTheme(ThemeColors themeColors) {
-    final onPrimary = themeColors.brightness == Brightness.dark ? const Color(0xFF14210B) : Colors.white;
+    final onPrimary = themeColors.brightness == Brightness.dark ? const Color(0xFF12200B) : Colors.white;
     return ElevatedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.all<Color>(themeColors.primary),
@@ -216,9 +311,7 @@ class AppThemes {
 
   static TextTheme _textTheme(ThemeColors themeColors) {
     return TextTheme(
-      bodyMedium: AppStyles.normal.copyWith(color: themeColors.onBackground), //default theme
+      bodyMedium: AppStyles.normal.copyWith(color: themeColors.onBackground),
     );
   }
-  
-
 }

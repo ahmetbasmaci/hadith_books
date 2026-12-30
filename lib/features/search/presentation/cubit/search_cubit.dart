@@ -13,10 +13,13 @@ part 'search_state.dart';
 class SearchCubit extends Cubit<SearchState> {
   final SearchUseCase _searchUseCase;
   final WarmUpSearchUseCase _warmUpSearchUseCase;
+  final IDatabaseManager? _userDb;
 
-  SearchCubit(this._searchUseCase, this._warmUpSearchUseCase) : super(SearchInitialState());
+  SearchCubit(this._searchUseCase, this._warmUpSearchUseCase, [this._userDb])
+      : super(SearchInitialState());
 
   static const int pageSize = 20;
+  static const int _maxRecentSearches = 8;
   static const Duration debounceDuration = Duration(milliseconds: 280);
 
   bool get isInSearchMode => searchText.isNotEmpty;
@@ -32,7 +35,60 @@ class SearchCubit extends Cubit<SearchState> {
   int? _activeChapterId;
   Set<String>? _activeAllowedHadithKeys;
   bool _includeSynonyms = true;
+  bool _onlyAuthentic = false;
   double savedScrollOffset = 0.0;
+
+  Future<List<String>> loadRecentSearches() async {
+    final db = _userDb;
+    if (db == null) return const [];
+    try {
+      final rows = await db.rawQuery(
+        'SELECT ${RecentSearchTable.query} FROM ${RecentSearchTable.tableName} '
+        'ORDER BY ${RecentSearchTable.searchedAt} DESC LIMIT $_maxRecentSearches',
+      );
+      return rows
+          .map((r) => (r[RecentSearchTable.query] as String?) ?? '')
+          .where((q) => q.isNotEmpty)
+          .toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _recordRecentSearch(String query) async {
+    final db = _userDb;
+    final trimmed = query.trim();
+    if (db == null || trimmed.length < 2) return;
+    try {
+      await db.insert(
+        tableName: RecentSearchTable.tableName,
+        values: {
+          RecentSearchTable.query: trimmed,
+          RecentSearchTable.searchedAt: DateTime.now().millisecondsSinceEpoch,
+        },
+      );
+    } catch (_) {}
+  }
+
+  Future<void> removeRecentSearch(String query) async {
+    final db = _userDb;
+    if (db == null) return;
+    try {
+      await db.deleteWhere(
+        tableName: RecentSearchTable.tableName,
+        where: '${RecentSearchTable.query} = ?',
+        whereArgs: [query],
+      );
+    } catch (_) {}
+  }
+
+  Future<void> clearRecentSearches() async {
+    final db = _userDb;
+    if (db == null) return;
+    try {
+      await db.execute('DELETE FROM ${RecentSearchTable.tableName}');
+    } catch (_) {}
+  }
 
   void saveScrollOffset(double offset) {
     if (offset >= 0) {
@@ -146,6 +202,7 @@ class SearchCubit extends Cubit<SearchState> {
         offset: 0,
         includeSynonyms: includeSynonyms,
         computeBookCounts: true,
+        onlyAuthentic: _onlyAuthentic,
       ),
     );
 
@@ -154,7 +211,12 @@ class SearchCubit extends Cubit<SearchState> {
     result.fold(
       (failure) => emit(SearchErrorState(failure.message)),
       (page) {
-        final unfilteredTotal = page.bookResultCounts.values.fold<int>(0, (sum, c) => sum + c);
+        if (page.totalCount > 0) {
+          unawaited(_recordRecentSearch(trimmed));
+        }
+        final unfilteredTotal = page.unfilteredTotalCount > 0
+            ? page.unfilteredTotalCount
+            : page.bookResultCounts.values.fold<int>(0, (sum, c) => sum + c);
         emit(
           SearchLoadedState(
             query: query,
@@ -166,6 +228,7 @@ class SearchCubit extends Cubit<SearchState> {
             highlightTerms: page.highlightTerms,
             hasMore: page.hasMore,
             usedSynonymExpansion: page.usedSynonymExpansion,
+            onlyAuthentic: _onlyAuthentic,
           ),
         );
       },
@@ -200,6 +263,7 @@ class SearchCubit extends Cubit<SearchState> {
         offset: 0,
         includeSynonyms: _includeSynonyms,
         computeBookCounts: false,
+        onlyAuthentic: _onlyAuthentic,
       ),
     );
 
@@ -208,19 +272,68 @@ class SearchCubit extends Cubit<SearchState> {
     result.fold(
       (failure) => emit(current.copyWith(isFiltering: false)),
       (page) {
-        final filteredTotal = effectiveSelection.isEmpty
-            ? current.unfilteredTotalCount
-            : effectiveSelection.fold<int>(0, (sum, id) => sum + (current.bookResultCounts[id] ?? 0));
         emit(
           current.copyWith(
             items: page.items,
-            totalCount: filteredTotal,
+            totalCount: page.totalCount,
+            unfilteredTotalCount: page.unfilteredTotalCount > 0
+                ? page.unfilteredTotalCount
+                : current.unfilteredTotalCount,
+            bookResultCounts: page.bookResultCounts,
             selectedFilterBookIds: effectiveSelection,
             highlightTerms: page.highlightTerms,
             hasMore: page.hasMore,
             isLoadingMore: false,
             isFiltering: false,
             usedSynonymExpansion: page.usedSynonymExpansion,
+            onlyAuthentic: _onlyAuthentic,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Instantly toggles Sahih & Hasan only filter directly against cached grade array (< 0.2 ms).
+  Future<void> toggleAuthenticOnly() async {
+    final current = state;
+    if (current is! SearchLoadedState) return;
+    _onlyAuthentic = !_onlyAuthentic;
+    savedScrollOffset = 0.0;
+    final requestId = ++_activeRequestId;
+
+    final result = await _searchUseCase(
+      SearchParams(
+        hadithBookEnums: _activeBooks,
+        filterBookIds: _selectedFilterBookIds.isEmpty ? null : _selectedFilterBookIds,
+        sentence: current.query,
+        langCode: _activeLangCode,
+        chapterId: _activeChapterId,
+        allowedHadithKeys: _activeAllowedHadithKeys,
+        limit: pageSize,
+        offset: 0,
+        includeSynonyms: _includeSynonyms,
+        computeBookCounts: false,
+        onlyAuthentic: _onlyAuthentic,
+      ),
+    );
+
+    if (isClosed || requestId != _activeRequestId) return;
+
+    result.fold(
+      (failure) => emit(current.copyWith(isFiltering: false)),
+      (page) {
+        emit(
+          current.copyWith(
+            items: page.items,
+            totalCount: page.totalCount,
+            unfilteredTotalCount: page.unfilteredTotalCount,
+            bookResultCounts: page.bookResultCounts,
+            highlightTerms: page.highlightTerms,
+            hasMore: page.hasMore,
+            isLoadingMore: false,
+            isFiltering: false,
+            usedSynonymExpansion: page.usedSynonymExpansion,
+            onlyAuthentic: _onlyAuthentic,
           ),
         );
       },

@@ -47,6 +47,9 @@ class SharhRepository implements ISharhRepository {
   }
 
   @override
+  void cancelDownload(int bookId) => _dataSource.cancelDownload(bookId);
+
+  @override
   Future<Either<Failure, Unit>> deleteSharh(int bookId) async {
     try {
       await _dataSource.deleteSharh(bookId);

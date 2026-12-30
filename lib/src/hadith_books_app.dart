@@ -20,38 +20,66 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
   @override
   void initState() {
     super.initState();
-    // Initialize authors & SQLite search DB asynchronously without a blocking splash screen
-    InjectionManager.instance.appInitializationCubit.initializeApp();
+    final di = InjectionManager.instance;
+    di.localeCubit.getSavedLocale();
+    di.themeCubit.getSavedTheme();
+    di.changeFontSizeSliderCubit.getSavedFontSize();
+    di.changeHadithFontStyleCubit.getSavedFontStyle();
+    di.changeHadithViewTypeCubit.getSavedHadithViewType();
+    di.expandAllOptionCubit.getSavedHadithViewType();
+    di.sharhCubit.loadDownloadedPackages();
+    di.readingPreferencesCubit.loadPreferences();
+    di.readingGoalCubit.load();
+    di.favoriteFoldersCubit.loadFolders();
+    di.hadithNotesCubit.loadNotes();
+    di.dailyNotificationCubit.loadAndRefresh(
+      isArabic: di.localeCubit.state.locale == 'ar',
+    );
+    di.appInitializationCubit.initializeApp();
+
+    // Wire deep links from Android Home Screen Widget & Daily Notifications
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      di.dailyWidgetService.initializeDeepLinkHandler(_openHadithDeepLink);
+      di.dailyNotificationService.consumeLaunchPayload(_openHadithDeepLink);
+    });
+  }
+
+  void _openHadithDeepLink(int bookId, int hadithId) {
+    final navCtx = AppConstants.navigatorKey.currentContext;
+    if (navCtx == null) return;
+    appRouter.pushNamed(
+      AppRoutes.hadithsViewPage.name,
+      queryParameters: {
+        'bookId': '$bookId',
+        'hadithId': '$hadithId',
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final di = InjectionManager.instance;
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (context) => InjectionManager.instance.searchCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.homePageScreensCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.hadithHomeCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.favoriteCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.themeCubit..getSavedTheme()),
-        BlocProvider(create: (context) => InjectionManager.instance.localeCubit..getSavedLocale()),
-        BlocProvider(create: (context) => InjectionManager.instance.changeFontSizeSliderCubit..getSavedFontSize()),
-        BlocProvider(create: (context) => InjectionManager.instance.changeHadithFontStyleCubit..getSavedFontStyle()),
-        BlocProvider(
-            create: (context) => InjectionManager.instance.changeHadithViewTypeCubit..getSavedHadithViewType()),
-        BlocProvider(create: (context) => InjectionManager.instance.expandAllOptionCubit..getSavedHadithViewType()),
-        BlocProvider(create: (context) => InjectionManager.instance.hadithSearchFilterCubit),
-        BlocProvider(create: (context) => InjectionManager.instance.settingsCubit),
-        BlocProvider.value(value: InjectionManager.instance.sharhCubit..loadDownloadedPackages()),
-        BlocProvider.value(value: InjectionManager.instance.readingPreferencesCubit..loadPreferences()),
-        BlocProvider.value(value: InjectionManager.instance.readingGoalCubit..load()),
-        BlocProvider.value(value: InjectionManager.instance.favoriteFoldersCubit..loadFolders()),
-        BlocProvider.value(value: InjectionManager.instance.hadithNotesCubit..loadNotes()),
-        BlocProvider.value(
-          value: InjectionManager.instance.dailyNotificationCubit
-            ..loadAndRefresh(
-              isArabic: (InjectionManager.instance.localeCubit..getSavedLocale()).state.locale == 'ar',
-            ),
-        ),
+        BlocProvider.value(value: di.searchCubit),
+        BlocProvider.value(value: di.homePageScreensCubit),
+        BlocProvider.value(value: di.hadithHomeCubit),
+        BlocProvider.value(value: di.favoriteCubit),
+        BlocProvider.value(value: di.themeCubit),
+        BlocProvider.value(value: di.localeCubit),
+        BlocProvider.value(value: di.changeFontSizeSliderCubit),
+        BlocProvider.value(value: di.changeHadithFontStyleCubit),
+        BlocProvider.value(value: di.changeHadithViewTypeCubit),
+        BlocProvider.value(value: di.expandAllOptionCubit),
+        BlocProvider.value(value: di.hadithSearchFilterCubit),
+        BlocProvider.value(value: di.settingsCubit),
+        BlocProvider.value(value: di.sharhCubit),
+        BlocProvider.value(value: di.readingPreferencesCubit),
+        BlocProvider.value(value: di.readingGoalCubit),
+        BlocProvider.value(value: di.favoriteFoldersCubit),
+        BlocProvider.value(value: di.hadithNotesCubit),
+        BlocProvider.value(value: di.dailyNotificationCubit),
+        BlocProvider.value(value: di.topicsCubit),
       ],
       child: _buildChild(),
     );
@@ -75,8 +103,6 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
   Widget _materialWidget(LocaleState lcoaleState, ThemeState themeState) {
     return ToastificationWrapper(
       child: MaterialApp.router(
-        // locale: DevicePreview.locale(context),
-        // builder: DevicePreview.appBuilder,
         locale: Locale(lcoaleState.locale),
         routerConfig: appRouter,
         localizationsDelegates: const [

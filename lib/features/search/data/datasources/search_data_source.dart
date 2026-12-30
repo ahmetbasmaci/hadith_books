@@ -117,21 +117,25 @@ class SearchDataSource implements ISearchDataSource {
       return const SearchPageResult.empty();
     }
 
-    // Instant in-memory slice (handles both unfiltered & book-filtered views in < 0.2 ms!)
+    final activeBookCounts = params.onlyAuthentic ? cached.authenticBookCounts : cached.bookCounts;
+    final int unfilteredForMode = params.onlyAuthentic ? cached.authenticLength : cached.length;
+
+    // Instant in-memory slice (handles unfiltered, authentic-only & book-filtered views in < 0.2 ms!)
     final pageIds = _slicePageRowIds(
       index: cached,
       filterBookIds: activeFilterSet,
+      onlyAuthentic: params.onlyAuthentic,
       offset: params.offset,
       limit: params.limit,
     );
 
     final int filteredTotal;
     if (activeFilterSet == null) {
-      filteredTotal = cached.length;
+      filteredTotal = unfilteredForMode;
     } else {
       var sum = 0;
       for (final bId in activeFilterSet) {
-        sum += cached.bookCounts[bId] ?? 0;
+        sum += activeBookCounts[bId] ?? 0;
       }
       filteredTotal = sum;
     }
@@ -140,7 +144,8 @@ class SearchDataSource implements ISearchDataSource {
       return SearchPageResult(
         items: const [],
         totalCount: filteredTotal,
-        bookResultCounts: cached.bookCounts,
+        unfilteredTotalCount: unfilteredForMode,
+        bookResultCounts: activeBookCounts,
         highlightTerms: cached.highlightTerms,
         hasMore: false,
         usedSynonymExpansion: cached.usedSynonymExpansion,
@@ -153,7 +158,8 @@ class SearchDataSource implements ISearchDataSource {
     return SearchPageResult(
       items: items,
       totalCount: filteredTotal,
-      bookResultCounts: cached.bookCounts,
+      unfilteredTotalCount: unfilteredForMode,
+      bookResultCounts: activeBookCounts,
       highlightTerms: cached.highlightTerms,
       hasMore: hasMore,
       usedSynonymExpansion: cached.usedSynonymExpansion,
@@ -165,15 +171,17 @@ class SearchDataSource implements ISearchDataSource {
   List<int> _slicePageRowIds({
     required _CachedSearchIndex index,
     required Set<int>? filterBookIds,
+    required bool onlyAuthentic,
     required int offset,
     required int limit,
   }) {
     if (offset < 0 || limit <= 0) return const [];
     final rowIds = index.rowIds;
     final bookIds = index.bookIds;
+    final grades = index.gradeCategories;
     final total = rowIds.length;
 
-    if (filterBookIds == null) {
+    if (filterBookIds == null && !onlyAuthentic) {
       if (offset >= total) return const [];
       final end = math.min(offset + limit, total);
       return [for (var i = offset; i < end; i++) rowIds[i]];
@@ -182,7 +190,8 @@ class SearchDataSource implements ISearchDataSource {
     final result = <int>[];
     var matchedSoFar = 0;
     for (var i = 0; i < total; i++) {
-      if (!filterBookIds.contains(bookIds[i])) continue;
+      if (onlyAuthentic && grades[i] != 1 && grades[i] != 2) continue;
+      if (filterBookIds != null && !filterBookIds.contains(bookIds[i])) continue;
       if (matchedSoFar >= offset) {
         result.add(rowIds[i]);
         if (result.length >= limit) break;
@@ -199,9 +208,9 @@ class SearchDataSource implements ISearchDataSource {
   }) async {
     final rows = await db.rawQuery(
       '''
-      SELECT GROUP_CONCAT(rowid || ':' || book_id, ',') AS packed
+      SELECT GROUP_CONCAT(rowid || ':' || book_id || ':' || grade_category, ',') AS packed
       FROM (
-        SELECT h.rowid, h.book_id
+        SELECT h.rowid, h.book_id, h.grade_category
         FROM hadiths h
         WHERE h.hadith_id = ? AND ${scopeFilter.clause}
         ORDER BY h.book_id ASC, h.hadith_id ASC
@@ -550,9 +559,9 @@ class SearchDataSource implements ISearchDataSource {
     if (validExprs.length == 1) {
       final rows = await db.rawQuery(
         '''
-        SELECT GROUP_CONCAT(rowid || ':' || book_id, ',') AS packed
+        SELECT GROUP_CONCAT(rowid || ':' || book_id || ':' || grade_category, ',') AS packed
         FROM (
-          SELECT h.rowid, h.book_id
+          SELECT h.rowid, h.book_id, h.grade_category
           FROM hadiths_fts
           JOIN hadiths h ON h.rowid = hadiths_fts.docid
           WHERE hadiths_fts MATCH ? AND ${whereFilter.clause}
@@ -571,9 +580,9 @@ class SearchDataSource implements ISearchDataSource {
 
     final rows = await db.rawQuery(
       '''
-      SELECT GROUP_CONCAT(rowid || ':' || book_id, ',') AS packed
+      SELECT GROUP_CONCAT(rowid || ':' || book_id || ':' || grade_category, ',') AS packed
       FROM (
-        SELECT h.rowid, h.book_id
+        SELECT h.rowid, h.book_id, h.grade_category
         FROM hadiths h
         WHERE h.rowid IN ($intersectSubquery) AND ${whereFilter.clause}
         ORDER BY h.rowid ASC
@@ -594,12 +603,16 @@ class SearchDataSource implements ISearchDataSource {
     final rows = await db.rawQuery(
       '''
       SELECT h.rowid, h.book_id, h.chapter_id, h.hadith_id, h.arabic, h.english_narrator, h.english_text,
+             h.grade_code, h.scholar_code, h.grade_category,
+             COALESCE(bb.arabic, '') AS bab_arabic,
+             COALESCE(bb.english, '') AS bab_english,
              b.name AS book_name,
              COALESCE(c.arabic, '') AS chapter_arabic,
              COALESCE(c.english, '') AS chapter_english,
              0.0 AS rank
       FROM hadiths h
       JOIN books b ON b.id = h.book_id
+      LEFT JOIN babs bb ON bb.id = h.bab_id
       LEFT JOIN chapters c ON c.book_id = h.book_id AND c.id = h.chapter_id
       WHERE h.rowid IN ($placeholders)
       ''',
@@ -733,18 +746,24 @@ class SearchDataSource implements ISearchDataSource {
       phrase.replaceAll(RegExp(r'["*:()^{}\-]'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-/// Compact immutable search index stored in RAM (~8 bytes per matched hadith).
+/// Compact immutable search index stored in RAM (~9 bytes per matched hadith).
 class _CachedSearchIndex {
   final Int32List rowIds;
   final Int32List bookIds;
+  final Int8List gradeCategories;
   final Map<int, int> bookCounts;
+  final Map<int, int> authenticBookCounts;
+  final int authenticLength;
   final List<String> highlightTerms;
   final bool usedSynonymExpansion;
 
   const _CachedSearchIndex({
     required this.rowIds,
     required this.bookIds,
+    required this.gradeCategories,
     required this.bookCounts,
+    required this.authenticBookCounts,
+    required this.authenticLength,
     required this.highlightTerms,
     required this.usedSynonymExpansion,
   });
@@ -752,12 +771,15 @@ class _CachedSearchIndex {
   int get length => rowIds.length;
 }
 
-/// Parses packed `rowid:book_id,rowid:book_id,...` strings into deduplicated tier-ordered typed arrays.
+/// Parses packed `rowid:book_id:grade_cat,...` strings into deduplicated tier-ordered typed arrays.
 class _IndexAccumulator {
   final Set<int> _seenRowIds = {};
   final List<int> _rowIds = [];
   final List<int> _bookIds = [];
+  final List<int> _gradeCats = [];
   final Map<int, int> _bookCounts = {};
+  final Map<int, int> _authenticBookCounts = {};
+  int _authenticLength = 0;
 
   int get length => _rowIds.length;
 
@@ -767,40 +789,49 @@ class _IndexAccumulator {
     var added = 0;
     var rowId = 0;
     var bookId = 0;
-    var readingBook = false;
+    var gradeCat = 0;
+    var fieldIdx = 0; // 0=rowId, 1=bookId, 2=gradeCategory
     final len = packed.length;
 
-    void commitPair() {
+    void commitTuple() {
       if (rowId > 0 && _seenRowIds.add(rowId)) {
         _rowIds.add(rowId);
         _bookIds.add(bookId);
+        _gradeCats.add(gradeCat);
         _bookCounts[bookId] = (_bookCounts[bookId] ?? 0) + 1;
+        if (gradeCat == 1 || gradeCat == 2) {
+          _authenticBookCounts[bookId] = (_authenticBookCounts[bookId] ?? 0) + 1;
+          _authenticLength++;
+        }
         added++;
       }
       rowId = 0;
       bookId = 0;
-      readingBook = false;
+      gradeCat = 0;
+      fieldIdx = 0;
     }
 
     for (var i = 0; i < len; i++) {
       final code = packed.codeUnitAt(i);
       if (code == 58) {
         // ':'
-        readingBook = true;
+        fieldIdx++;
       } else if (code == 44) {
         // ','
-        commitPair();
+        commitTuple();
       } else if (code >= 48 && code <= 57) {
         // '0'..'9'
         final digit = code - 48;
-        if (readingBook) {
+        if (fieldIdx == 0) {
+          rowId = rowId * 10 + digit;
+        } else if (fieldIdx == 1) {
           bookId = bookId * 10 + digit;
         } else {
-          rowId = rowId * 10 + digit;
+          gradeCat = gradeCat * 10 + digit;
         }
       }
     }
-    commitPair();
+    commitTuple();
     return added;
   }
 
@@ -811,7 +842,10 @@ class _IndexAccumulator {
     return _CachedSearchIndex(
       rowIds: Int32List.fromList(_rowIds),
       bookIds: Int32List.fromList(_bookIds),
+      gradeCategories: Int8List.fromList(_gradeCats),
       bookCounts: Map<int, int>.unmodifiable(_bookCounts),
+      authenticBookCounts: Map<int, int>.unmodifiable(_authenticBookCounts),
+      authenticLength: _authenticLength,
       highlightTerms: highlightTerms,
       usedSynonymExpansion: usedSynonymExpansion,
     );

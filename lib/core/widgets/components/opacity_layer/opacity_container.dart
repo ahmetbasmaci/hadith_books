@@ -25,12 +25,12 @@ class OpacityContainer extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: upToDown
               ? [
-                  color.withOpacity(startOpacity),
-                  color.withOpacity(0),
+                  color.withValues(alpha: startOpacity),
+                  color.withValues(alpha: 0),
                 ]
               : [
-                  color.withOpacity(0),
-                  color.withOpacity(startOpacity),
+                  color.withValues(alpha: 0),
+                  color.withValues(alpha: startOpacity),
                 ],
         ),
       ),
