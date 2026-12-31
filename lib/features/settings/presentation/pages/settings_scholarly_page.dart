@@ -27,7 +27,7 @@ class SettingsScholarlyPage extends StatelessWidget {
           BlocBuilder<SharhCubit, SharhState>(
             builder: (context, state) {
               return SettingsCategoryCard(
-                icon: Icons.auto_stories_rounded,
+                icon: Icons.auto_stories_outlined,
                 iconColor: colors.primary,
                 title: SettingsStrings.sharhLibraryTitle(isArabic),
                 subtitle: SettingsStrings.sharhLibrarySubtitle(
@@ -42,15 +42,15 @@ class SettingsScholarlyPage extends StatelessWidget {
           const SizedBox(height: 12),
           SettingsCategoryCard(
             icon: Icons.verified_user_outlined,
-            iconColor: colors.secondary,
+            iconColor: colors.primary,
             title: GradingMethodologyStrings.entryTitle(isArabic),
             subtitle: GradingMethodologyStrings.entrySubtitle(isArabic),
             onTap: () => NavigatorHelper.pushNamed(AppRoutes.gradingMethodologyPage),
           ),
           const SizedBox(height: 12),
           SettingsCategoryCard(
-            icon: Icons.cloud_sync_rounded,
-            iconColor: colors.warning,
+            icon: Icons.cloud_sync_outlined,
+            iconColor: colors.primary,
             title: BackupStrings.settingsTitle(isArabic),
             subtitle: BackupStrings.settingsSubtitle(isArabic),
             onTap: () => BackupRestoreSheet.show(context),

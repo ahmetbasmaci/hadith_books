@@ -53,6 +53,14 @@ class _HadithViewSearchBodyPartState extends State<HadithViewSearchBodyPart> {
     _loadRecents();
   }
 
+  @override
+  void didUpdateWidget(covariant HadithViewSearchBodyPart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchText.trim().isNotEmpty && widget.searchText.trim().isEmpty) {
+      _loadRecents();
+    }
+  }
+
   Future<void> _loadRecents() async {
     final items = await context.read<SearchCubit>().loadRecentSearches();
     if (mounted) {

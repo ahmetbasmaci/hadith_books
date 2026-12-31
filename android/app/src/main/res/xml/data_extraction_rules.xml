@@ -1,23 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Whitelist only: back up small user data (favorites, notes, preferences).
+     Large read-only databases (hadith_search.db, hadith_sharh.db) are not included,
+     so backups stay well under the cloud limit. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Back up ONLY small user-generated data (favorites, folders, notes, preferences). -->
         <include domain="database" path="hadith_book.db" />
         <include domain="sharedpref" path="." />
-        <!-- Exclude large read-only/re-downloadable SQLite databases so backups stay well under 25 MB. -->
-        <exclude domain="database" path="hadith_search.db" />
-        <exclude domain="database" path="hadith_search.db-journal" />
-        <exclude domain="database" path="hadith_search.db-wal" />
-        <exclude domain="database" path="hadith_search.db-shm" />
-        <exclude domain="database" path="hadith_sharh.db" />
-        <exclude domain="database" path="hadith_sharh.db-journal" />
-        <exclude domain="database" path="hadith_sharh.db-wal" />
-        <exclude domain="database" path="hadith_sharh.db-shm" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="hadith_book.db" />
         <include domain="sharedpref" path="." />
-        <exclude domain="database" path="hadith_search.db" />
-        <exclude domain="database" path="hadith_sharh.db" />
     </device-transfer>
 </data-extraction-rules>

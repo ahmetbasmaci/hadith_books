@@ -105,34 +105,22 @@ class GharibWordSheet extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    GharibStrings.meaningLabelAr(isArabic),
+                    isArabic
+                        ? GharibStrings.meaningLabelAr(true)
+                        : GharibStrings.meaningLabelEn(false),
                     style: AppStyles.xSmall.bold.copyWith(color: colors.primary),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 6),
                   Text(
-                    entry.meaningAr,
-                    textDirection: TextDirection.rtl,
+                    isArabic || entry.meaningEn.isEmpty ? entry.meaningAr : entry.meaningEn,
+                    textDirection: isArabic || entry.meaningEn.isEmpty
+                        ? TextDirection.rtl
+                        : TextDirection.ltr,
                     style: AppStyles.normal.copyWith(
                       color: colors.onBackground,
                       height: 1.65,
                     ),
                   ),
-                  if (entry.meaningEn.isNotEmpty) ...[
-                    Divider(height: 20, color: colors.natural.withValues(alpha: 0.18)),
-                    Text(
-                      GharibStrings.meaningLabelEn(isArabic),
-                      style: AppStyles.xSmall.bold.copyWith(color: colors.secondary),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      entry.meaningEn,
-                      textDirection: TextDirection.ltr,
-                      style: AppStyles.small.copyWith(
-                        color: colors.onBackground,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),

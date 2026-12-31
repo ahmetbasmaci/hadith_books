@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:hadith_books/config/theme/app_themes.dart';
 import 'package:hadith_books/config/theme/theme_colors.dart';
 import 'package:hadith_books/core/core.dart';
 import 'package:hadith_books/features/features.dart';
+import 'package:sqflite/sqflite.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -54,8 +54,10 @@ void main() {
         longHadith.replaceAll(RegExp(r'\s+'), ' ').trim());
   });
 
-  test('GharibHadithService matches normalized words with Arabic proclitics', () {
+  test('GharibHadithService notifies listeners, filters homographs, and extracts unique entries', () {
     final service = GharibHadithService(_DummySearchDbManager());
+    expect(service.loadedListenable.value, isFalse);
+
     service.loadFromEntries(const [
       GharibWordEntry(
         wordNorm: 'بهتان',
@@ -63,10 +65,66 @@ void main() {
         meaningAr: 'الكذب والافتراء',
         meaningEn: 'Slander',
       ),
+      GharibWordEntry(
+        wordNorm: 'قبله',
+        displayWord: 'قِبْلَة',
+        meaningAr: 'جهة الصلاة',
+        meaningEn: 'Direction of prayer',
+      ),
+      GharibWordEntry(
+        wordNorm: 'بينه',
+        displayWord: 'بَيِّنَة',
+        meaningAr: 'الحجة الواضحة',
+        meaningEn: 'Clear proof',
+      ),
+      GharibWordEntry(
+        wordNorm: 'ستره',
+        displayWord: 'سُتْرَة',
+        meaningAr: 'ما يُجعل أمام المصلي',
+        meaningEn: 'Barrier for prayer',
+      ),
+      GharibWordEntry(
+        wordNorm: 'هم',
+        displayWord: 'هَمّ',
+        meaningAr: 'القلق والانشغال',
+        meaningEn: 'Anxiety',
+      ),
+      GharibWordEntry(
+        wordNorm: 'غم',
+        displayWord: 'غَمّ',
+        meaningAr: 'الكرب والضيق',
+        meaningEn: 'Distress',
+      ),
+      GharibWordEntry(
+        wordNorm: 'خصاصه',
+        displayWord: 'خَصَاصَة',
+        meaningAr: 'شدة الفقر والحاجة',
+        meaningEn: 'Severe poverty',
+      ),
     ]);
+
+    expect(service.loadedListenable.value, isTrue);
+
+    // Genuine matches
+    expect(service.lookupWord('بِبُهْتَانٍ')?.displayWord, 'بُهْتَان');
     expect(service.lookupWord('وَالْبُهْتَانُ،')?.displayWord, 'بُهْتَان');
-    expect(service.lookupWord('بهتان')?.meaningEn, 'Slander');
+    expect(service.lookupWord('الْقِبْلَةُ')?.displayWord, 'قِبْلَة');
+    expect(service.lookupWord('وَالْغَمُّ')?.displayWord, 'غَمّ');
+    expect(service.lookupWord('وَخَصَاصَةٌ')?.displayWord, 'خَصَاصَة');
     expect(service.lookupWord('السلام'), isNull);
+
+    // False-positive pronoun/homograph rejections
+    expect(service.lookupWord('قَبْلَهُ'), isNull);
+    expect(service.lookupWord('بَيْنَهُ'), isNull);
+    expect(service.lookupWord('سَتَرَهُ'), isNull);
+    expect(service.lookupWord('وَهُمْ'), isNull);
+    expect(service.lookupWord('لَهُمْ'), isNull);
+
+    // Deduplicated ordered extraction
+    final extracted = service.extractEntries(
+      'وَهُمْ فِي بِبُهْتَانٍ قَبْلَهُ وَالْقِبْلَةُ وَالْبُهْتَانُ وَخَصَاصَةٌ',
+    );
+    expect(extracted.map((e) => e.wordNorm).toList(), ['بهتان', 'قبله', 'خصاصه']);
   });
 }
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,8 +13,10 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
   HomePageScreensCubit() : super(HomePageScreensState(HomePageScreensEnum.home)) {
     _initScreensModels();
   }
+
   late final List<BottomNavigationBarItemModel> _bottomNavigationBarItemModels;
   bool favoriteOpened = false;
+
   void _initScreensModels() {
     _bottomNavigationBarItemModels = [
       _getHomeScreenModel(),
@@ -26,7 +30,8 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
     return BottomNavigationBarItemModel(
       screenEnum: HomePageScreensEnum.home,
       screen: const HadithHomeBody(),
-      icon: AppIcons.home,
+      icon: const Icon(Icons.home_outlined),
+      activeIcon: const Icon(Icons.home_rounded),
     );
   }
 
@@ -34,7 +39,8 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
     return BottomNavigationBarItemModel(
       screenEnum: HomePageScreensEnum.favorite,
       screen: const FavoritePage(),
-      icon: AppIcons.favorite,
+      icon: const Icon(Icons.favorite_border_rounded),
+      activeIcon: const Icon(Icons.favorite_rounded),
       appBarTrailing: const FavoriteSelectZikrType(),
     );
   }
@@ -42,8 +48,9 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
   BottomNavigationBarItemModel _getSettingsScreenModel() {
     return BottomNavigationBarItemModel(
       screenEnum: HomePageScreensEnum.settings,
-      screen: SettingsPage(),
-      icon: AppIcons.settings,
+      screen: const SettingsPage(),
+      icon: const Icon(Icons.settings_outlined),
+      activeIcon: const Icon(Icons.settings_rounded),
     );
   }
 
@@ -54,25 +61,19 @@ class HomePageScreensCubit extends Cubit<HomePageScreensState> {
         create: (context) => InjectionManager.instance.appDeveloperCubit,
         child: const AppDeveloperPage(),
       ),
-      icon: const Icon(Icons.support_agent_rounded),
+      icon: const Icon(Icons.support_agent_outlined),
+      activeIcon: const Icon(Icons.support_agent_rounded),
     );
   }
 
-  void changeScreen(int index) async {
-    HomePageScreensEnum selctedScreenEnum = HomePageScreensEnum.values.firstWhere((element) => element.index == index);
-    // if (selctedScreenEnum == HomePageScreensEnum.favorite && !favoriteOpened) {
-    if (selctedScreenEnum == HomePageScreensEnum.favorite) {
-      if (!favoriteOpened) {
-        favoriteOpened = true;
-        // Future.microtask(() => ToatsHelper.info(AppStrings.of(AppConstants.context).openFavoritePageNote));
-        // await Future.delayed(const Duration(milliseconds: 100));
-      }
+  void changeScreen(int index) {
+    final selectedScreenEnum =
+        HomePageScreensEnum.values.firstWhere((element) => element.index == index);
+    if (selectedScreenEnum == HomePageScreensEnum.favorite) {
+      favoriteOpened = true;
+      unawaited(InjectionManager.instance.favoriteCubit.refreshIfDirty());
     }
-    _changeScreen(selctedScreenEnum);
-  }
-
-  void _changeScreen(HomePageScreensEnum selectedScreen) {
-    emit(HomePageScreensState(selectedScreen));
+    emit(HomePageScreensState(selectedScreenEnum));
   }
 
   BottomNavigationBarItemModel get getSelectedScreenModel {

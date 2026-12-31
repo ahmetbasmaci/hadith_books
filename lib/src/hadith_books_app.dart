@@ -30,6 +30,7 @@ class _HadithBooksAppState extends State<HadithBooksApp> {
     di.sharhCubit.loadDownloadedPackages();
     di.readingPreferencesCubit.loadPreferences();
     di.readingGoalCubit.load();
+    di.favoriteCubit.loadFavoriteKeys();
     di.favoriteFoldersCubit.loadFolders();
     di.hadithNotesCubit.loadNotes();
     di.dailyNotificationCubit.loadAndRefresh(

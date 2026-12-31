@@ -42,7 +42,7 @@ class FavoriteLoadedState extends FavoriteState {
   }
 
   @override
-  List<Object> get props => [selectedHadithBookEnums];
+  List<Object> get props => [selectedHadithBookEntitys, selectedHadithBookEnums];
 }
 
 class FavoriteErrorState extends FavoriteState {

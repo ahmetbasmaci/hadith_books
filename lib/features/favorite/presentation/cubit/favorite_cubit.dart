@@ -13,21 +13,108 @@ class FavoriteCubit extends Cubit<FavoriteState> {
   final FavoriteGetSavedSelectedBooksUseCase _favoriteGetSavedSelectedBooksUseCase;
   final HadithHomeCubit _hadithHomeCubit;
   final SearchCubit _searchCubit;
+  final FavoriteButtonAddItemUseCase _addItemUseCase;
+  final FavoriteButtonRemoveItemUseCase _removeItemUseCase;
+
+  /// Instant O(1) in-memory favorite lookup (`'${bookId}_$hadithId'`) shared across all cards.
+  final ValueNotifier<Set<String>> favoriteKeysNotifier = ValueNotifier<Set<String>>(const {});
+
+  bool _hasLoadedKeys = false;
+  bool _hasLoadedFullList = false;
+  bool _isDirty = true;
+
   FavoriteCubit(
     this._favoriteGetAllUseCase,
     this._favoriteSaveSelectedBooksUseCase,
     this._favoriteGetSavedSelectedBooksUseCase,
     this._hadithHomeCubit,
     this._searchCubit,
+    this._addItemUseCase,
+    this._removeItemUseCase,
   ) : super(const FavoriteInitState());
 
-  Future<void> updateSavedData() async {
-    emit(const FavoriteLoadingState());
-    var selectedHadithBookEnums = await getSelectedFavoriteHadithsEnums();
-    List<HadithBookEntity> hadithBookEntities = await getHadithBooks(selectedHadithBookEnums);
+  static String keyOf(int bookId, int hadithId) => '${bookId}_$hadithId';
+
+  bool isFavorite(int bookId, int hadithId) =>
+      favoriteKeysNotifier.value.contains(keyOf(bookId, hadithId));
+
+  /// Lightweight startup warm-up so every FavoriteButton renders instantaneously without SQLite flicker.
+  Future<void> loadFavoriteKeys() async {
+    if (_hasLoadedKeys) return;
+    final allSaved = await getFavoriteHadiths();
+    if (isClosed) return;
+    favoriteKeysNotifier.value = {for (final h in allSaved) keyOf(h.bookId, h.id)};
+    _hasLoadedKeys = true;
+  }
+
+  /// Called once by FavoriteBodyWithLoading.initState (never inside build()).
+  Future<void> ensureLoaded() async {
+    if (!_hasLoadedFullList || _isDirty) {
+      await updateSavedData(silent: _hasLoadedFullList);
+    }
+  }
+
+  /// Silently refreshes the Favorites tab when switching back to it after toggling a heart elsewhere.
+  Future<void> refreshIfDirty() async {
+    if (_isDirty && _hasLoadedFullList) {
+      await updateSavedData(silent: true);
+    }
+  }
+
+  /// Optimistic O(1) toggle: updates heart icon immediately, persists to SQLite, reverts on failure.
+  Future<bool> toggleFavorite(HadithEntity item) async {
+    final key = keyOf(item.bookId, item.id);
+    final wasFav = favoriteKeysNotifier.value.contains(key);
+    final nextSet = Set<String>.from(favoriteKeysNotifier.value);
+
+    if (wasFav) {
+      nextSet.remove(key);
+    } else {
+      nextSet.add(key);
+    }
+    favoriteKeysNotifier.value = nextSet;
+    _hasLoadedKeys = true;
+    _isDirty = true;
+
+    final result = wasFav
+        ? await _removeItemUseCase(FavoriteParams(item: item))
+        : await _addItemUseCase(FavoriteParams(item: item));
+
+    if (isClosed) return !wasFav;
+
+    return result.fold(
+      (failure) {
+        // Revert optimistic update on persistence failure
+        final reverted = Set<String>.from(favoriteKeysNotifier.value);
+        if (wasFav) {
+          reverted.add(key);
+        } else {
+          reverted.remove(key);
+        }
+        favoriteKeysNotifier.value = reverted;
+        ToatsHelper.error(failure.message);
+        return wasFav;
+      },
+      (_) {
+        if (wasFav && state is FavoriteLoadedState) {
+          removeItemFromList(item);
+        }
+        return !wasFav;
+      },
+    );
+  }
+
+  Future<void> updateSavedData({bool silent = false}) async {
+    if (!silent) {
+      emit(const FavoriteLoadingState());
+    }
+    final selectedHadithBookEnums = await getSelectedFavoriteHadithsEnums();
+    final hadithBookEntities = await getHadithBooks(selectedHadithBookEnums);
 
     if (isClosed) return;
 
+    _hasLoadedFullList = true;
+    _isDirty = false;
     emit(
       FavoriteLoadedState(
         selectedHadithBookEntitys: hadithBookEntities,
@@ -38,12 +125,10 @@ class FavoriteCubit extends Cubit<FavoriteState> {
 
   Future<List<HadithEntity>> getFavoriteHadiths() async {
     List<HadithEntity> hadiths = [];
-    var result = await _favoriteGetAllUseCase.call(NoParams());
+    final result = await _favoriteGetAllUseCase.call(NoParams());
 
     result.fold(
-      (l) {
-        // emit(FavoriteErrorState(message: l.message, selectedHadithEnums: state.selectedHadithEnums));
-      },
+      (l) {},
       (r) {
         if (r.isNotEmpty) hadiths = r;
       },
@@ -53,7 +138,7 @@ class FavoriteCubit extends Cubit<FavoriteState> {
 
   Future<List<HadithBooksEnum>> getSelectedFavoriteHadithsEnums() async {
     List<HadithBooksEnum> selectedHadithEnums = HadithBooksEnum.values;
-    var result = await _favoriteGetSavedSelectedBooksUseCase.call(NoParams());
+    final result = await _favoriteGetSavedSelectedBooksUseCase.call(NoParams());
 
     result.fold(
       (l) {
@@ -67,11 +152,14 @@ class FavoriteCubit extends Cubit<FavoriteState> {
   }
 
   Future<void> updateSelectededHadiths(List<HadithBooksEnum> hadithBooksEnums) async {
-    var result = await _favoriteSaveSelectedBooksUseCase.call(SaveSelectedBooksParams(hadithBooksEnums));
+    final result = await _favoriteSaveSelectedBooksUseCase.call(SaveSelectedBooksParams(hadithBooksEnums));
     result.fold(
       (l) => emit(FavoriteErrorState(message: l.message, selectedHadithBookEnums: state.selectedHadithBookEnums)),
       (r) async {
-        List<HadithBookEntity> allHadithBookEntitys = await getHadithBooks(hadithBooksEnums);
+        final allHadithBookEntitys = await getHadithBooks(hadithBooksEnums);
+        if (isClosed) return;
+        _hasLoadedFullList = true;
+        _isDirty = false;
         emit(
           FavoriteLoadedState(
             selectedHadithBookEntitys: allHadithBookEntitys,
@@ -84,6 +172,9 @@ class FavoriteCubit extends Cubit<FavoriteState> {
 
   Future<List<HadithBookEntity>> getHadithBooks(List<HadithBooksEnum> hadithBooksEnums) async {
     final allSavedHadiths = await getFavoriteHadiths();
+    favoriteKeysNotifier.value = {for (final h in allSavedHadiths) keyOf(h.bookId, h.id)};
+    _hasLoadedKeys = true;
+
     final allowedBookIds = hadithBooksEnums.map((e) => e.bookId).toSet();
     final selectedHadiths = allSavedHadiths.where((h) => allowedBookIds.contains(h.bookId)).toList();
 
@@ -133,7 +224,7 @@ class FavoriteCubit extends Cubit<FavoriteState> {
             )
           else
             hadithBook,
-      ];
+      ].where((b) => b.hadiths.isNotEmpty).toList();
 
       if (isClosed) return;
       emit(current.copyWith(selectedHadithBookEntitys: updatedBooks));
@@ -144,5 +235,11 @@ class FavoriteCubit extends Cubit<FavoriteState> {
     if (state is! FavoriteLoadedState) return;
 
     _searchCubit.showSearchPageFavorite((state as FavoriteLoadedState).selectedHadithBookEntitys);
+  }
+
+  @override
+  Future<void> close() {
+    favoriteKeysNotifier.dispose();
+    return super.close();
   }
 }

@@ -20,6 +20,8 @@ class GharibWordEntry {
 abstract class IGharibHadithService {
   Future<void> ensureLoaded();
   GharibWordEntry? lookupWord(String rawToken);
+  List<GharibWordEntry> extractEntries(String text);
+  ValueListenable<bool> get loadedListenable;
   bool get isLoaded;
   int get count;
 }
@@ -31,10 +33,47 @@ class GharibHadithService implements IGharibHadithService {
   Map<String, GharibWordEntry> _entries = const {};
   Future<void>? _loadFuture;
   bool _loaded = false;
+  final ValueNotifier<bool> _loadedNotifier = ValueNotifier<bool>(false);
 
   static final RegExp _edgePunct = RegExp(r'^[^\u0621-\u064A]+|[^\u0621-\u064A]+$');
+  static final RegExp _diacritics = RegExp(
+    r'[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200B-\u200F\u202A-\u202E\u2066-\u2069]',
+  );
+  static final RegExp _whitespace = RegExp(r'\s+');
+
+  /// Two-letter entries that collide with common particles/pronouns unless definite (`ال`).
+  static const Set<String> _requireAlWhenShort = {
+    'بر',
+    'خف',
+    'شح',
+    'شق',
+    'غش',
+    'غم',
+    'مد',
+    'هم',
+  };
+
+  /// Three-letter homographs that collide with common verbs/nouns unless prefixed by `ال`/`لل`.
+  static const Set<String> _requireDefiniteOrNonPronoun = {
+    'برد',
+    'بشر',
+    'حزن',
+    'ملا',
+    'وقف',
+    'بعث',
+    'نصب',
+    'هدي',
+    'وعد',
+    'عجب',
+    'حجر',
+    'مره',
+    'سنه',
+  };
 
   GharibHadithService(this._databaseManager);
+
+  @override
+  ValueListenable<bool> get loadedListenable => _loadedNotifier;
 
   @override
   bool get isLoaded => _loaded;
@@ -46,6 +85,7 @@ class GharibHadithService implements IGharibHadithService {
   void loadFromEntries(Iterable<GharibWordEntry> items) {
     _entries = {for (final e in items) e.wordNorm: e};
     _loaded = true;
+    _loadedNotifier.value = true;
   }
 
   @override
@@ -77,12 +117,26 @@ class GharibHadithService implements IGharibHadithService {
           meaningEn: (row['meaning_en'] as String?) ?? '',
         );
       }
-      _entries = map;
-      _loaded = true;
+      if (map.isNotEmpty) {
+        _entries = map;
+        _loaded = true;
+        _loadedNotifier.value = true;
+      } else {
+        _loadFuture = null;
+      }
     } catch (_) {
-      _entries = const {};
-      _loaded = true;
+      // Allow retrying later once the database finishes extraction/opening.
+      _loadFuture = null;
     }
+  }
+
+  /// Rejects pronoun-suffixed forms ending in `ه` (e.g. `قَبْلَهُ`, `بَيْنَهُ`, `سَتَرَهُ`)
+  /// when the lexicon entry actually ends with Ta Marbuta `ة` (`قِبْلَة`, `بَيِّنَة`, `سُتْرَة`).
+  bool _matchesTaMarbutaGuard(String cleanedRaw, GharibWordEntry entry) {
+    final entryPlain = entry.displayWord.replaceAll(_diacritics, '');
+    if (!entryPlain.endsWith('ة')) return true;
+    final rawPlain = cleanedRaw.replaceAll(_diacritics, '');
+    return rawPlain.contains('ة');
   }
 
   @override
@@ -93,33 +147,71 @@ class GharibHadithService implements IGharibHadithService {
     if (cleaned.length < 3) return null;
 
     final norm = cleaned.normalizeArabicForSearch;
-    if (norm.length < 3 || norm.contains(' ')) return null;
+    if (norm.length < 2 || norm.contains(' ')) return null;
 
-    final direct = _entries[norm];
-    if (direct != null) return direct;
-
-    // Strip common attached Arabic proclitics (و / ف / ب / ل / ك) and definite article (ال)
-    String candidate = norm;
-    if (candidate.startsWith('وال') || candidate.startsWith('فال') || candidate.startsWith('بال') || candidate.startsWith('كال')) {
-      if (candidate.length >= 6) {
-        final sub = _entries[candidate.substring(3)];
-        if (sub != null) return sub;
+    // 1. Definite article with proclitic: وال / فال / بال / كال
+    if (norm.startsWith('وال') ||
+        norm.startsWith('فال') ||
+        norm.startsWith('بال') ||
+        norm.startsWith('كال')) {
+      if (norm.length >= 5) {
+        final key = norm.substring(3);
+        if (key.length >= 2) {
+          final sub = _entries[key];
+          if (sub != null && _matchesTaMarbutaGuard(cleaned, sub)) return sub;
+        }
       }
     }
-    if (candidate.startsWith('لل') && candidate.length >= 5) {
-      final sub = _entries[candidate.substring(2)];
-      if (sub != null) return sub;
+
+    // 2. Definite article / prefixed lam-lam: ال / لل
+    if (norm.startsWith('لل') || norm.startsWith('ال')) {
+      if (norm.length >= 4) {
+        final key = norm.substring(2);
+        if (key.length >= 2) {
+          final sub = _entries[key];
+          if (sub != null && _matchesTaMarbutaGuard(cleaned, sub)) return sub;
+        }
+      }
     }
-    if (candidate.startsWith('ال') && candidate.length >= 5) {
-      final sub = _entries[candidate.substring(2)];
-      if (sub != null) return sub;
+
+    // 3. Direct bare match (no `ال`) — block ambiguous short/homograph particles & pronouns
+    if (norm.length >= 3 &&
+        !_requireAlWhenShort.contains(norm) &&
+        !_requireDefiniteOrNonPronoun.contains(norm)) {
+      final direct = _entries[norm];
+      if (direct != null && _matchesTaMarbutaGuard(cleaned, direct)) return direct;
     }
-    if ((candidate.startsWith('و') || candidate.startsWith('ف') || candidate.startsWith('ب') || candidate.startsWith('ل')) &&
-        candidate.length >= 4) {
-      final sub = _entries[candidate.substring(1)];
-      if (sub != null) return sub;
+
+    // 4. Single proclitic without `ال`: و / ف / ب / ل
+    if ((norm.startsWith('و') ||
+            norm.startsWith('ف') ||
+            norm.startsWith('ب') ||
+            norm.startsWith('ل')) &&
+        norm.length >= 4) {
+      final key = norm.substring(1);
+      if (key.length >= 3 &&
+          !_requireAlWhenShort.contains(key) &&
+          !_requireDefiniteOrNonPronoun.contains(key)) {
+        final sub = _entries[key];
+        if (sub != null && _matchesTaMarbutaGuard(cleaned, sub)) return sub;
+      }
     }
 
     return null;
+  }
+
+  @override
+  List<GharibWordEntry> extractEntries(String text) {
+    if (!_loaded || _entries.isEmpty || text.isEmpty) return const [];
+    final seen = <String>{};
+    final result = <GharibWordEntry>[];
+    for (final token in text.split(_whitespace)) {
+      if (token.length < 3) continue;
+      final entry = lookupWord(token);
+      if (entry != null && seen.add(entry.wordNorm)) {
+        result.add(entry);
+      }
+    }
+    return result;
   }
 }

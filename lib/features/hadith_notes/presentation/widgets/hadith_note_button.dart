@@ -23,10 +23,12 @@ class HadithNoteButton extends StatelessWidget {
     return BlocBuilder<HadithNotesCubit, HadithNotesState>(
       builder: (context, state) {
         final hasNote = state.noteFor(bookId, hadithId) != null;
+        final neutral = colors.onBackground.withValues(alpha: 0.68);
         return Tooltip(
           message: FavoritesNotesStrings.noteButtonTooltip(isArabic),
           child: AnimatedIconParent(
-            color: colors.noteBtn,
+            color: hasNote ? colors.primary : neutral,
+            isActive: hasNote,
             onPressed: () => HadithNoteBottomSheet.show(
               context,
               bookId: bookId,
@@ -35,11 +37,11 @@ class HadithNoteButton extends StatelessWidget {
             child: hasNote
                 ? AppIcons.noteFilledIcon(
                     key: ValueKey('note_filled_${bookId}_$hadithId'),
-                    color: colors.noteBtn,
+                    color: colors.primary,
                   )
                 : AppIcons.noteIcon(
                     key: ValueKey('note_empty_${bookId}_$hadithId'),
-                    color: colors.noteBtn,
+                    color: neutral,
                   ),
           ),
         );

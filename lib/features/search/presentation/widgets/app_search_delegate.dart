@@ -70,13 +70,6 @@ class AppSearchDelegate extends SearchDelegate {
               showSuggestions(context);
             },
           ),
-        IconButton(
-          tooltip: AppStrings.of(context).search,
-          icon: const Icon(Icons.search_rounded),
-          color: context.themeColors.primary,
-          onPressed: () => showResults(context),
-        ),
-        const HadithViewPopupButton(showFontSizeOption: true, shoHadithViewTypeOption: false),
         SizedBox(width: AppSizes.xsmallSpace),
       ];
 

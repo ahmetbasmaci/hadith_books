@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/core/core.dart';
 
@@ -13,25 +14,31 @@ class HomePageBottomNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
       builder: (context, state) {
+        final cubit = context.read<HomePageScreensCubit>();
         return AppBottomNavigationBar(
-          currentIndex: context.read<HomePageScreensCubit>().getSelectedScreenIndex,
-          onTap: (index) => context.read<HomePageScreensCubit>().changeScreen(index),
-          
-          items: context
-              .read<HomePageScreensCubit>()
-              .getAllScreensModels
-              .map((e) => _bottomNavigartionBarItem(e))
-              .toList(),
+          currentIndex: cubit.getSelectedScreenIndex,
+          onTap: (index) {
+            if (index != cubit.getSelectedScreenIndex) {
+              HapticFeedback.selectionClick();
+            }
+            cubit.changeScreen(index);
+          },
+          items: cubit.getAllScreensModels
+              .map((e) => _bottomNavigationBarItem(context, e))
+              .toList(growable: false),
         );
       },
     );
   }
 
-  BottomNavigationBarItem _bottomNavigartionBarItem(BottomNavigationBarItemModel item) {
+  BottomNavigationBarItem _bottomNavigationBarItem(
+    BuildContext context,
+    BottomNavigationBarItemModel item,
+  ) {
     return BottomNavigationBarItem(
       icon: item.icon,
-      label:AppStrings.of(AppConstants.context).screenTitle(item.screenEnum),
-      
+      activeIcon: item.activeIcon ?? item.icon,
+      label: AppStrings.of(context).screenTitle(item.screenEnum),
     );
   }
 }

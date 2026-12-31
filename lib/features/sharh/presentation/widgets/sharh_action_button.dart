@@ -29,37 +29,39 @@ class SharhActionButton extends StatelessWidget {
       buildWhen: (prev, curr) => prev.isDownloaded(bookId) != curr.isDownloaded(bookId),
       builder: (context, state) {
         final downloaded = state.isDownloaded(bookId);
-        final accent = downloaded ? colors.primary : colors.secondary;
+        final fg = downloaded ? colors.primary : colors.onBackground.withValues(alpha: 0.72);
+        final borderColor = downloaded
+            ? colors.primary.withValues(alpha: isDark ? 0.42 : 0.35)
+            : colors.natural.withValues(alpha: isDark ? 0.28 : 0.24);
 
         return Material(
-          color: accent.withValues(alpha: isDark ? 0.18 : 0.1),
+          color: downloaded
+              ? colors.primary.withValues(alpha: isDark ? 0.14 : 0.07)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => SharhBottomSheet.show(context, bookId: bookId, hadithId: hadithId),
             borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
             child: Container(
-              height: 40,
-              padding: EdgeInsets.symmetric(horizontal: AppSizes.smallSpace + 4),
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
-                border: Border.all(
-                  color: accent.withValues(alpha: downloaded ? 0.38 : 0.22),
-                  width: 0.9,
-                ),
+                border: Border.all(color: borderColor, width: 0.8),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    downloaded ? Icons.auto_stories_rounded : Icons.menu_book_outlined,
-                    size: 17,
-                    color: accent,
+                    Icons.auto_stories_outlined,
+                    size: 16,
+                    color: fg,
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   Text(
                     isArabic ? 'الشرح' : 'Sharh',
-                    style: AppStyles.xSmall.bold.copyWith(color: accent, height: 1.3),
+                    style: AppStyles.xSmall.bold.copyWith(color: fg, height: 1.25),
                   ),
                 ],
               ),

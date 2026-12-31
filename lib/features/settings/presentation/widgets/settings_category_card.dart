@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../../core/core.dart';
 
 /// Unified rounded navigation card used across the Settings hub and nested sub-pages.
+/// Uses a single calm scholarly icon identity across all categories.
 class SettingsCategoryCard extends StatelessWidget {
   const SettingsCategoryCard({
     super.key,
     required this.icon,
-    required this.iconColor,
+    this.iconColor,
     required this.title,
     required this.subtitle,
     required this.onTap,
@@ -16,7 +17,7 @@ class SettingsCategoryCard extends StatelessWidget {
   });
 
   final IconData icon;
-  final Color iconColor;
+  final Color? iconColor;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -27,6 +28,7 @@ class SettingsCategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final isDark = context.isDark;
+    final resolvedIconColor = iconColor ?? colors.primary;
     final radius = BorderRadius.circular(AppSizes.smallBorderRadius + 4);
 
     return Material(
@@ -55,13 +57,17 @@ class SettingsCategoryCard extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: isDark ? 0.2 : 0.11),
-                  borderRadius: BorderRadius.circular(12),
+                  color: colors.background,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: colors.natural.withValues(alpha: isDark ? 0.24 : 0.18),
+                    width: 0.7,
+                  ),
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
+                child: Icon(icon, color: resolvedIconColor, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -85,7 +91,7 @@ class SettingsCategoryCard extends StatelessWidget {
                 badge!,
               ],
               const SizedBox(width: 8),
-              Icon(trailingIcon, size: 16, color: colors.secondary),
+              Icon(trailingIcon, size: 15, color: colors.natural),
             ],
           ),
         ),

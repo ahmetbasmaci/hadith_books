@@ -26,9 +26,9 @@ class FavoriteButtonCubit extends Cubit<FavoriteButtonState> {
 
   Future<void> changeFavoriteStatus(HadithEntity item) async {
     if (state.isFavorite) {
-      _removeItem(item);
+      await _removeItem(item);
     } else {
-      _addItem(item);
+      await _addItem(item);
     }
   }
 

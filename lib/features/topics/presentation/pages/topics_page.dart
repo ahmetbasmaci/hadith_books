@@ -127,13 +127,17 @@ class _TopicsPageState extends State<TopicsPage> {
                         child: Row(
                           children: [
                             Container(
-                              width: 46,
-                              height: 46,
+                              width: 44,
+                              height: 44,
                               decoration: BoxDecoration(
-                                color: colors.primary.withValues(alpha: isDark ? 0.2 : 0.12),
-                                borderRadius: BorderRadius.circular(14),
+                                color: colors.background,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colors.natural.withValues(alpha: isDark ? 0.24 : 0.18),
+                                  width: 0.7,
+                                ),
                               ),
-                              child: Icon(Icons.account_tree_rounded, color: colors.primary, size: 24),
+                              child: Icon(Icons.account_tree_outlined, color: colors.primary, size: 22),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -196,7 +200,6 @@ class _TopicGridCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final isDark = context.isDark;
-    final accent = topic.id.isEven ? colors.secondary : colors.primary;
 
     return Material(
       color: colors.surface,
@@ -225,21 +228,29 @@ class _TopicGridCard extends StatelessWidget {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.22 : 0.1),
-                      borderRadius: BorderRadius.circular(12),
+                      color: colors.background,
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: colors.natural.withValues(alpha: isDark ? 0.24 : 0.18),
+                        width: 0.7,
+                      ),
                     ),
-                    child: Icon(topicIconForKey(topic.icon), color: accent, size: 22),
+                    child: Icon(topicIconForKey(topic.icon), color: colors.primary, size: 21),
                   ),
                   const Spacer(),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.18 : 0.09),
+                      color: colors.background,
                       borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16),
+                        width: 0.7,
+                      ),
                     ),
                     child: Text(
                       '${topic.hadithCount}',
-                      style: AppStyles.xSmall.bold.copyWith(color: accent, fontSize: 10.5),
+                      style: AppStyles.xSmall.bold.copyWith(color: colors.primary, fontSize: 10.5),
                     ),
                   ),
                 ],

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/local/l10n.dart';
 import '../../../../core/core.dart';
-import '../../../../src/app_router.dart';
 import '../../../features.dart';
 
 class HomePageAppbarListTile extends StatelessWidget {
@@ -57,31 +56,17 @@ class HomePageAppbarListTile extends StatelessWidget {
 
   List<Widget> _trailing(BuildContext context) {
     if (showBackIcon) {
-      return [
-        HadithViewPopupButton(
-          showFontSizeOption: true,
-          shoHadithViewTypeOption: false,
-          bookId: bookId,
-        ),
-      ];
+      return const [];
     }
+    final screenCubit = context.read<HomePageScreensCubit>();
+    final isFavorite = screenCubit.getSelectedScreenModel.screenEnum == HomePageScreensEnum.favorite;
     return [
-      context.read<HomePageScreensCubit>().getSelectedScreenModel.appBarTrailing ?? const SizedBox.shrink(),
-      IconButton(
-        tooltip: context.isArabicLang ? 'مكتبة كتب الشروح' : 'Hadith Commentaries',
-        icon: const Icon(Icons.auto_stories_rounded),
-        color: context.themeColors.primary,
-        onPressed: () => NavigatorHelper.pushNamed(AppRoutes.sharhManagerPage),
-      ),
-      BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
-        builder: (context, state) {
-          return HadithHomeSearchIcon(
-            key: key,
-            searchInFavoritePage:
-                context.read<HomePageScreensCubit>().getSelectedScreenModel.screenEnum == HomePageScreensEnum.favorite,
-          );
-        },
-      ),
+      screenCubit.getSelectedScreenModel.appBarTrailing ?? const SizedBox.shrink(),
+      if (isFavorite)
+        HadithHomeSearchIcon(
+          key: key,
+          searchInFavoritePage: true,
+        ),
     ];
   }
 }

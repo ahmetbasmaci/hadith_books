@@ -5,7 +5,9 @@ import '../../../../features.dart';
 
 class HadithViewDrawer extends StatelessWidget {
   const HadithViewDrawer({super.key, required this.hadithBooksEnum});
+
   final HadithBooksEnum hadithBooksEnum;
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HadithViewCubit, HadithViewState>(
@@ -13,27 +15,21 @@ class HadithViewDrawer extends StatelessWidget {
         if (state is! HadithViewLoaded) {
           return const AppScaffold(useSliver: false, body: SizedBox());
         }
-        //? must be here to avoid scroll controller error
+        // Jump chapter list to active chapter safely after frame builds
         context
             .read<HadithViewCubit>()
             .scrollChapterControlerToSavedIndex(state.hadithBookFullModel.hadithBook, state.selectedChapterId);
 
-        return _body(state);
+        return AppDrawer(
+          isEndDrawer: true,
+          topPart: DrawerHadithHeaderPart(hadithBookFullModel: state.hadithBookFullModel),
+          centerPart: DrawerChaptersPart(
+            hadithBooksEnum: hadithBooksEnum,
+            hadithBookFullModel: state.hadithBookFullModel,
+            selectedChapterId: state.selectedChapterId,
+          ),
+        );
       },
-    );
-  }
-
-  AppDrawer _body(HadithViewLoaded state) {
-    return AppDrawer(
-      topPart: DrawerItemAnimation(
-        child: DrawerHadithHeaderPart(hadithBookFullModel: state.hadithBookFullModel),
-      ),
-      centerPart: DrawerChaptersPart(
-        hadithBooksEnum: hadithBooksEnum,
-        hadithBookFullModel: state.hadithBookFullModel,
-        selectedChapterId: state.selectedChapterId,
-      ),
-      // bottomPart: const DrawerSettingsPart(showFromHadithViewPage: false),
     );
   }
 }

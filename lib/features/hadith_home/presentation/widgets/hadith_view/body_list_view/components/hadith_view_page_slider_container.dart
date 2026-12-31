@@ -4,71 +4,138 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hadith_books/core/core.dart';
 import 'package:hadith_books/features/features.dart';
 
+/// Sleek 36px progress scrubber bar with swipe navigation and tappable `#hadithId / total` jump pill.
 class HadithViewPageSliderContainer extends StatelessWidget {
-  const HadithViewPageSliderContainer({super.key, required this.startIndex, required this.endIndex});
+  const HadithViewPageSliderContainer({
+    super.key,
+    required this.startIndex,
+    required this.endIndex,
+  });
 
   final double startIndex;
   final double endIndex;
+
+  Future<void> _showJumpDialog(BuildContext context, int maxCount) async {
+    final isArabic = context.isArabicLang;
+    final colors = context.themeColors;
+    final controller = TextEditingController();
+    final cubit = context.read<HadithViewCubit>();
+
+    final target = await showDialog<int>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: colors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          ReadingStrings.jumpToHadithTitle(isArabic),
+          style: AppStyles.titleSmall.bold.copyWith(color: colors.onBackground),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          decoration: InputDecoration(
+            hintText: ReadingStrings.jumpToHadithHint(maxCount, isArabic),
+            filled: true,
+            fillColor: colors.background,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onSubmitted: (val) => Navigator.of(ctx).pop(int.tryParse(val.trim())),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(ReadingStrings.cancelLabel(isArabic)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(int.tryParse(controller.text.trim())),
+            child: Text(ReadingStrings.goLabel(isArabic)),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+
+    if (target != null && target > 0 && context.mounted) {
+      cubit.jumpToHadithNumber(target);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    double selectedPage = 0;
-    var state = context.read<HadithViewCubit>().state;
-    if (state is HadithViewLoaded) {
-      selectedPage = state.pageIndex.toDouble();
-    }
+    final colors = context.themeColors;
+    final total = endIndex.toInt().clamp(1, 999999);
 
     return Container(
       width: context.width,
-      height: context.width * 0.1,
+      height: 36,
       alignment: Alignment.center,
-      decoration: BoxDecoration(color: context.theme.colorScheme.surface),
-      padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            flex: 6,
-            child: HadithViewPageSlider(startIndex: startIndex, length: endIndex),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: colors.natural.withValues(alpha: 0.14),
+            width: 0.6,
           ),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(bottom: AppSizes.smallSpace),
-              child: TextField(
-                controller: context.read<HadithViewCubit>().hadithPageTexyEditCtr,
-                decoration: InputDecoration(
-                  hintText: '${(selectedPage + startIndex).toInt()}',
-                  hintStyle: AppStyles.xSmall,
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: context.theme.colorScheme.onSurface, width: .5),
-                  ),
-                  focusedBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: context.theme.colorScheme.onSurface, width: .5),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: BlocBuilder<HadithViewCubit, HadithViewState>(
+        buildWhen: (prev, curr) {
+          if (prev is HadithViewLoaded && curr is HadithViewLoaded) {
+            return prev.pageIndex != curr.pageIndex;
+          }
+          return true;
+        },
+        builder: (context, state) {
+          final isLoaded = state is HadithViewLoaded;
+          final currentIdx = isLoaded ? state.pageIndex : 0;
+
+          int actualHadithId = (currentIdx + 1).clamp(1, total);
+          if (isLoaded) {
+            final hadiths = state.hadithBookFullModel.hadithBook.hadiths;
+            if (currentIdx >= 0 && currentIdx < hadiths.length) {
+              actualHadithId = hadiths[currentIdx].id;
+            }
+          }
+
+          return Row(
+            children: <Widget>[
+              Expanded(
+                child: HadithViewPageSlider(startIndex: startIndex, length: endIndex),
+              ),
+              const SizedBox(width: 6),
+              Material(
+                color: colors.background,
+                borderRadius: BorderRadius.circular(999),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: isLoaded ? () => _showJumpDialog(context, total) : null,
+                  borderRadius: BorderRadius.circular(999),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: colors.natural.withValues(alpha: 0.2),
+                        width: 0.6,
+                      ),
+                    ),
+                    child: Text(
+                      '#$actualHadithId / $total',
+                      style: AppStyles.xSmall.bold.copyWith(
+                        color: colors.natural,
+                        fontSize: 11,
+                        height: 1.2,
+                      ),
+                    ),
                   ),
                 ),
-                onChanged: (value) {
-                  if (value.isNotEmpty) {
-                    int page = int.parse(value);
-                    if (page > endIndex) {
-                      context.read<HadithViewCubit>().hadithPageTexyEditCtr.text = endIndex.toInt().toString();
-                      page = endIndex.toInt();
-                    }
-                    if (page < startIndex) {
-                      context.read<HadithViewCubit>().hadithPageTexyEditCtr.text = startIndex.toInt().toString();
-                      page = startIndex.toInt();
-                    }
-                    context.read<HadithViewCubit>().updateHadithPage(page - 1);
-                  }
-                },
-                //get only int values
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly],
-                style: AppStyles.xSmall,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                minLines: 1,
               ),
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

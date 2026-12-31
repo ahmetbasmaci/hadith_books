@@ -5,22 +5,19 @@ import '../../../core/core.dart';
 
 part 'change_hadith_view_type_state.dart';
 
+/// Page-by-page reading view is the sole active reading mode across the app.
 class ChangeHadithViewTypeCubit extends Cubit<ChangeHadithViewTypeState> {
-  ChangeHadithViewTypeCubit(this.localStorage) : super(const ChangeHadithViewTypeState(HadithViewTypeEnum.listView));
+  ChangeHadithViewTypeCubit(this.localStorage)
+      : super(const ChangeHadithViewTypeState(HadithViewTypeEnum.listView));
 
   final ILocalStorage localStorage;
 
-  void getSavedHadithViewType() async {
-    String savedData = localStorage.read<String>(AppStorageKeys.hadithViewType) ?? '';
-
-    if (savedData.isEmpty) return;
-
-    emit(ChangeHadithViewTypeState(HadithViewTypeEnum.values.firstWhere((element) => element.name == savedData)));
+  void getSavedHadithViewType() {
+    emit(const ChangeHadithViewTypeState(HadithViewTypeEnum.listView));
   }
 
-  void updateHadithViewType(HadithViewTypeEnum newData) async {
-    localStorage.write(AppStorageKeys.hadithViewType, newData.name);
-
-    emit(ChangeHadithViewTypeState(newData));
+  void updateHadithViewType(HadithViewTypeEnum newData) {
+    localStorage.write(AppStorageKeys.hadithViewType, HadithViewTypeEnum.listView.name);
+    emit(const ChangeHadithViewTypeState(HadithViewTypeEnum.listView));
   }
 }

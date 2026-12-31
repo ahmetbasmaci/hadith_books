@@ -24,9 +24,10 @@ class ShareButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return StatefulBuilder(
       builder: (context, setState) {
+        final neutral = context.themeColors.onBackground.withValues(alpha: 0.68);
         return AnimatedIconParent(
-          color: context.themeColors.shareBtn,
-          child: child ?? AppIcons.shareIcon(color: context.themeColors.shareBtn),
+          color: neutral,
+          child: child ?? AppIcons.shareIcon(color: neutral),
           onPressed: () async {
             if (hadith != null && hadithBookEntity != null) {
               await _showShareOptions(context);
@@ -77,7 +78,7 @@ class ShareButton extends StatelessWidget {
               ),
               ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: colors.primary.withValues(alpha: 0.14),
+                  backgroundColor: colors.primary.withValues(alpha: 0.1),
                   child: Icon(Icons.image_outlined, color: colors.primary),
                 ),
                 title: Text(
@@ -92,8 +93,8 @@ class ShareButton extends StatelessWidget {
               ),
               ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: colors.secondary.withValues(alpha: 0.14),
-                  child: Icon(Icons.notes_rounded, color: colors.secondary),
+                  backgroundColor: colors.primary.withValues(alpha: 0.1),
+                  child: Icon(Icons.notes_rounded, color: colors.primary),
                 ),
                 title: Text(
                   ShareCardStrings.shareAsText(isArabic),

@@ -132,31 +132,23 @@ class _InlineHadithSharhSectionState extends State<InlineHadithSharhSection> {
     final fullCopyText = '${data.source} (#${widget.hadithId})\n\n$text';
 
     return Container(
-      margin: EdgeInsets.only(top: AppSizes.largeSpace),
-      padding: EdgeInsets.all(AppSizes.screenPadding),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: isDark ? 0.08 : 0.05),
-        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 4),
+        color: colors.primary.withValues(alpha: isDark ? 0.08 : 0.04),
+        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
         border: Border.all(
-          color: colors.primary.withValues(alpha: isDark ? 0.28 : 0.2),
-          width: 0.9,
+          color: colors.primary.withValues(alpha: isDark ? 0.24 : 0.16),
+          width: 0.8,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header bar: Sharh title + quick copy/share
+          // Header bar: Sharh title + unified neutral copy/share
           Row(
             children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: isDark ? 0.22 : 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(Icons.auto_stories_rounded, size: 17, color: colors.primary),
-              ),
+              Icon(Icons.auto_stories_outlined, size: 18, color: colors.primary),
               HorizontalSpace.small(),
               Expanded(
                 child: Column(
@@ -178,15 +170,15 @@ class _InlineHadithSharhSectionState extends State<InlineHadithSharhSection> {
                 ),
               ),
               IconButton(
-                tooltip: isArabic ? 'نسخ الشرح' : 'Copy Sharh',
-                icon: Icon(Icons.copy_rounded, size: 18, color: colors.copyBtn),
+                tooltip: ReadingStrings.copySharhTooltip(isArabic),
+                icon: Icon(Icons.content_copy_rounded, size: 18, color: colors.onBackground.withValues(alpha: 0.68)),
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 onPressed: () => ClipboardHelper.copyText(fullCopyText),
               ),
               IconButton(
-                tooltip: isArabic ? 'مشاركة الشرح' : 'Share Sharh',
-                icon: Icon(Icons.share_rounded, size: 18, color: colors.shareBtn),
+                tooltip: ReadingStrings.shareSharhTooltip(isArabic),
+                icon: Icon(Icons.share_outlined, size: 18, color: colors.onBackground.withValues(alpha: 0.68)),
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 onPressed: () => ShareHelper.shareText(context, fullCopyText),
@@ -267,14 +259,14 @@ class _InlineHadithSharhSectionState extends State<InlineHadithSharhSection> {
     final sizeMb = config.approxSizeMb.toStringAsFixed(1);
 
     return Container(
-      margin: EdgeInsets.only(top: AppSizes.largeSpace),
-      padding: EdgeInsets.all(AppSizes.mediumSpace + 2),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 4),
+        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
         border: Border.all(
           color: colors.natural.withValues(alpha: isDark ? 0.25 : 0.18),
-          width: 0.9,
+          width: 0.8,
         ),
       ),
       child: Column(

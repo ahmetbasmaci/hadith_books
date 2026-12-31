@@ -47,6 +47,7 @@ class InjectionManager {
   SearchCubit createDelegateSearchCubit() => SearchCubit(_sl(), _sl(), _sl());
 
   //! Services & DataSources
+  ILocalStorage get localStorage => _sl<ILocalStorage>();
   IDatabaseManager get databaseManager => _sl<IDatabaseManager>();
   ISearchDatabaseManager get searchDatabaseManager => _sl<ISearchDatabaseManager>();
   IHadithBabService get hadithBabService => _sl<IHadithBabService>();
@@ -172,7 +173,9 @@ class InjectionManager {
     _sl.registerLazySingleton(() => FavoriteSaveSelectedBooksUseCase(_sl()));
     _sl.registerLazySingleton(() => FavoriteGetSavedSelectedBooksUseCase(_sl()));
 
-    _sl.registerLazySingleton(() => FavoriteCubit(_sl(), _sl(), _sl(), _sl(), _sl()));
+    _sl.registerLazySingleton(
+      () => FavoriteCubit(_sl(), _sl(), _sl(), _sl(), _sl(), _sl(), _sl()),
+    );
     _sl.registerFactory(() => FavoriteFilterCubit(_sl()));
   }
 

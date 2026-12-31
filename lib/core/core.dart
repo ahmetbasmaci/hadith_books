@@ -10,6 +10,7 @@ export 'config/search_filter_strings.dart';
 export 'config/settings_strings.dart';
 export 'config/share_card_strings.dart';
 export 'config/sharh_config.dart';
+export 'config/sharh_strings.dart';
 export 'config/topics_strings.dart';
 export 'database/database_manager.dart';
 export 'database/database_query_helper.dart';

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Whitelist only: back up small user data (favorites, notes, preferences).
+     hadith_search.db / hadith_sharh.db are NOT listed, so they are never backed up. -->
 <full-backup-content>
     <include domain="database" path="hadith_book.db" />
     <include domain="sharedpref" path="." />
-    <exclude domain="database" path="hadith_search.db" />
-    <exclude domain="database" path="hadith_sharh.db" />
 </full-backup-content>

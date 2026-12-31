@@ -21,4 +21,10 @@ class GharibStrings {
 
   static String meaningLabelEn(bool isArabic) =>
       isArabic ? 'المعنى بالإنجليزية' : 'English Meaning';
+
+  static String wordsInHadithLabel(bool isArabic) =>
+      isArabic ? 'غريب الحديث' : 'Rare Words';
+
+  static String tapHint(bool isArabic) =>
+      isArabic ? 'اضغط على الكلمة للشرح' : 'Tap a word for meaning';
 }

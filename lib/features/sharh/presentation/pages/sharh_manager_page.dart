@@ -30,13 +30,11 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.borderRadius)),
         title: Text(
-          isArabic ? 'حذف الشرح' : 'Delete Commentary',
+          SharhStrings.deleteTitle(isArabic),
           style: AppStyles.titleSmall.bold.copyWith(color: colors.onBackground),
         ),
         content: Text(
-          isArabic
-              ? 'هل تريد حذف "$title" من الجهاز؟ يمكنك إعادة تحميله في أي وقت.'
-              : 'Delete "$title" from this device? You can download it again anytime.',
+          SharhStrings.deleteMessage(title, isArabic),
           style: AppStyles.small.copyWith(color: colors.natural, height: 1.6),
         ),
         actions: [
@@ -50,7 +48,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
               foregroundColor: colors.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(isArabic ? 'حذف' : 'Delete'),
+            child: Text(SharhStrings.deleteBtn(isArabic)),
           ),
         ],
       ),
@@ -59,7 +57,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
     if (confirmed == true && context.mounted) {
       final ok = await context.read<SharhCubit>().deleteSharh(config.bookId);
       if (ok && context.mounted) {
-        ToatsHelper.success(isArabic ? 'تم حذف الشرح وتوفير المساحة' : 'Commentary deleted');
+        ToatsHelper.success(SharhStrings.deletedToast(isArabic));
       }
     }
   }
@@ -74,13 +72,11 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
         backgroundColor: colors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppSizes.borderRadius)),
         title: Text(
-          isArabic ? 'حذف جميع الشروح' : 'Delete All Commentaries',
+          SharhStrings.deleteAllTitle(isArabic),
           style: AppStyles.titleSmall.bold.copyWith(color: colors.onBackground),
         ),
         content: Text(
-          isArabic
-              ? 'سيتم حذف جميع كتب الشروح المحمّلة من جهازك لتوفير المساحة.'
-              : 'All downloaded commentary books will be removed to free up space.',
+          SharhStrings.deleteAllMessage(isArabic),
           style: AppStyles.small.copyWith(color: colors.natural, height: 1.6),
         ),
         actions: [
@@ -94,7 +90,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
               foregroundColor: colors.onError,
             ),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(isArabic ? 'حذف الكل' : 'Delete All'),
+            child: Text(SharhStrings.deleteAllBtn(isArabic)),
           ),
         ],
       ),
@@ -103,7 +99,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
     if (confirmed == true && context.mounted) {
       final ok = await context.read<SharhCubit>().deleteAllSharhs();
       if (ok && context.mounted) {
-        ToatsHelper.success(isArabic ? 'تم حذف جميع الشروح بنجاح' : 'All commentaries deleted');
+        ToatsHelper.success(SharhStrings.deletedAllToast(isArabic));
       }
     }
   }
@@ -113,15 +109,10 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
     final ok = await context.read<SharhCubit>().downloadSharh(config);
     if (!context.mounted) return;
     if (ok) {
-      ToatsHelper.success(
-        isArabic ? 'تم تحميل "${config.sharhTitleAr}" بنجاح' : 'Downloaded "${config.sharhTitleEn}"',
-      );
+      final title = isArabic ? config.sharhTitleAr : config.sharhTitleEn;
+      ToatsHelper.success(SharhStrings.downloadedToast(title, isArabic));
     } else {
-      ToatsHelper.error(
-        isArabic
-            ? 'تعذّر التحميل، تأكد من الاتصال بالإنترنت وحاول مجدداً'
-            : 'Download failed. Check your internet connection and try again.',
-      );
+      ToatsHelper.error(SharhStrings.downloadFailedToast(isArabic));
     }
   }
 
@@ -137,7 +128,6 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
           builder: (context, state) {
             return Column(
               children: [
-                // Top bar with leading AppBackBtn (consistent RTL/LTR)
                 Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: AppSizes.xsmallSpace,
@@ -155,7 +145,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                       SizedBox(width: AppSizes.xsmallSpace),
                       Expanded(
                         child: Text(
-                          isArabic ? 'مكتبة كتب الشروح' : 'Hadith Commentaries',
+                          SharhStrings.pageTitle(isArabic),
                           style: AppStyles.titleSmall.bold.copyWith(color: colors.onBackground),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -166,7 +156,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                           onPressed: () => _confirmDeleteAll(context),
                           icon: Icon(Icons.delete_sweep_outlined, size: 18, color: colors.error),
                           label: Text(
-                            isArabic ? 'حذف الكل' : 'Clear All',
+                            SharhStrings.clearAll(isArabic),
                             style: AppStyles.xSmall.bold.copyWith(color: colors.error),
                           ),
                         ),
@@ -180,7 +170,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                       AppSizes.screenPadding,
                       AppSizes.mediumSpace,
                       AppSizes.screenPadding,
-                      AppSizes.xxLargeSpace,
+                      AppSizes.xLargeSpace,
                     ),
                     itemCount: SharhConfig.catalog.length + 1,
                     itemBuilder: (context, index) {
@@ -202,6 +192,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
 
   Widget _buildSummaryCard(BuildContext context, SharhState state) {
     final colors = context.themeColors;
+    final isDark = context.isDark;
     final isArabic = context.isArabicLang;
     final totalBooks = SharhConfig.catalog.length;
     final usedMb = state.totalDownloadedMb.toStringAsFixed(1);
@@ -212,12 +203,12 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppSizes.borderRadius),
-        border: Border.all(color: colors.primary.withValues(alpha: 0.22)),
+        border: Border.all(color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16), width: 0.8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -230,10 +221,14 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: context.isDark ? 0.2 : 0.12),
+                  color: colors.background,
                   borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: colors.natural.withValues(alpha: isDark ? 0.24 : 0.18),
+                    width: 0.7,
+                  ),
                 ),
-                child: Icon(Icons.auto_stories_rounded, color: colors.primary, size: 24),
+                child: Icon(Icons.auto_stories_outlined, color: colors.primary, size: 22),
               ),
               HorizontalSpace.medium(),
               Expanded(
@@ -241,14 +236,12 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isArabic ? 'شروح الأحاديث المعتمدة' : 'Classical Hadith Commentaries',
+                      SharhStrings.bannerTitle(isArabic),
                       style: AppStyles.normal.bold.copyWith(color: colors.onBackground, height: 1.3),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
-                      isArabic
-                          ? 'نزّل الشرح مرة واحدة وتصفّحه بدون إنترنت'
-                          : 'Download once and read offline anytime',
+                      SharhStrings.bannerSubtitle(isArabic),
                       style: AppStyles.xSmall.copyWith(color: colors.natural, height: 1.4),
                     ),
                   ],
@@ -262,17 +255,15 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
               _statPill(
                 context,
                 icon: Icons.download_done_rounded,
-                label: isArabic ? 'المحمّل' : 'Downloaded',
+                label: SharhStrings.downloadedStat(isArabic),
                 value: '${state.downloadedCount} / $totalBooks',
-                color: colors.primary,
               ),
               HorizontalSpace.small(),
               _statPill(
                 context,
-                icon: Icons.storage_rounded,
-                label: isArabic ? 'المساحة' : 'Storage',
+                icon: Icons.storage_outlined,
+                label: SharhStrings.storageStat(isArabic),
                 value: '$usedMb MB',
-                color: colors.secondary,
               ),
             ],
           ),
@@ -286,8 +277,9 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
     required IconData icon,
     required String label,
     required String value,
-    required Color color,
   }) {
+    final colors = context.themeColors;
+    final isDark = context.isDark;
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(
@@ -295,19 +287,25 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
           vertical: AppSizes.smallSpace,
         ),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: context.isDark ? 0.16 : 0.08),
+          color: colors.background,
           borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 2),
+          border: Border.all(
+            color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16),
+            width: 0.7,
+          ),
         ),
         child: Row(
           children: [
-            Icon(icon, size: 18, color: color),
+            Icon(icon, size: 18, color: colors.primary),
             HorizontalSpace.small(),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: AppStyles.xSmall.copyWith(color: context.themeColors.natural, height: 1.2)),
-                Text(value, style: AppStyles.small.bold.copyWith(color: color, height: 1.3)),
-              ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: AppStyles.xSmall.copyWith(color: colors.natural, height: 1.2)),
+                  Text(value, style: AppStyles.small.bold.copyWith(color: colors.primary, height: 1.3)),
+                ],
+              ),
             ),
           ],
         ),
@@ -334,7 +332,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
 
     return Container(
       margin: EdgeInsets.only(bottom: AppSizes.mediumSpace),
-      padding: EdgeInsets.all(AppSizes.screenPadding),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius + 4),
@@ -342,11 +340,11 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
           color: isDownloaded
               ? colors.success.withValues(alpha: isDark ? 0.35 : 0.28)
               : colors.natural.withValues(alpha: isDark ? 0.22 : 0.16),
-          width: isDownloaded ? 1.1 : 0.8,
+          width: isDownloaded ? 1.0 : 0.8,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
+            color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -377,8 +375,12 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: AppSizes.smallSpace, vertical: 2),
                           decoration: BoxDecoration(
-                            color: colors.primary.withValues(alpha: isDark ? 0.2 : 0.1),
+                            color: colors.background,
                             borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+                            border: Border.all(
+                              color: colors.natural.withValues(alpha: isDark ? 0.22 : 0.16),
+                              width: 0.7,
+                            ),
                           ),
                           child: Text(
                             config.bookEnum.bookName,
@@ -390,16 +392,16 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: AppSizes.smallSpace, vertical: 2),
                             decoration: BoxDecoration(
-                              color: colors.success.withValues(alpha: isDark ? 0.22 : 0.12),
+                              color: colors.success.withValues(alpha: isDark ? 0.2 : 0.12),
                               borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.check_circle_rounded, size: 13, color: colors.success),
-                                SizedBox(width: 4),
+                                const SizedBox(width: 4),
                                 Text(
-                                  isArabic ? 'محمّل' : 'Saved',
+                                  SharhStrings.savedBadge(isArabic),
                                   style: AppStyles.xSmall.bold.copyWith(color: colors.success, height: 1.3),
                                 ),
                               ],
@@ -412,7 +414,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                       sharhTitle,
                       style: AppStyles.normal.bold.copyWith(color: colors.onBackground, height: 1.35),
                     ),
-                    SizedBox(height: 2),
+                    const SizedBox(height: 2),
                     Text(
                       authorName,
                       style: AppStyles.small.copyWith(color: colors.natural, height: 1.35),
@@ -439,10 +441,8 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                 Expanded(
                   child: Text(
                     downloadStatus.isIndexing
-                        ? (isArabic ? 'جاري فهرسة الشرح وحفظه محلياً...' : 'Indexing commentary locally...')
-                        : (isArabic
-                            ? 'جاري التحميل... ${(downloadStatus.progress * 100).round()}%'
-                            : 'Downloading... ${(downloadStatus.progress * 100).round()}%'),
+                        ? SharhStrings.indexingStatus(isArabic)
+                        : SharhStrings.downloadingStatus((downloadStatus.progress * 100).round(), isArabic),
                     style: AppStyles.xSmall.bold.copyWith(color: colors.primary),
                   ),
                 ),
@@ -456,7 +456,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                     ),
                     icon: const Icon(Icons.close_rounded, size: 16),
                     label: Text(
-                      isArabic ? 'إلغاء' : 'Cancel',
+                      SharhStrings.cancelBtn(isArabic),
                       style: AppStyles.xSmall.bold.copyWith(color: colors.error),
                     ),
                   ),
@@ -467,7 +467,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
             Row(
               children: [
                 Icon(Icons.sd_storage_outlined, size: 15, color: colors.natural),
-                SizedBox(width: 4),
+                const SizedBox(width: 4),
                 Text(
                   sizeText,
                   style: AppStyles.xSmall.copyWith(color: colors.natural),
@@ -475,9 +475,7 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                 if (isDownloaded) ...[
                   Text('  •  ', style: AppStyles.xSmall.copyWith(color: colors.natural)),
                   Text(
-                    isArabic
-                        ? '${downloadedPkg.entriesCount} شرح حديث'
-                        : '${downloadedPkg.entriesCount} entries',
+                    SharhStrings.entriesCount(downloadedPkg.entriesCount, isArabic),
                     style: AppStyles.xSmall.copyWith(color: colors.natural),
                   ),
                 ],
@@ -504,20 +502,29 @@ class _SharhManagerPageState extends State<SharhManagerPage> {
                       ),
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: Text(isArabic ? 'حذف' : 'Delete', style: AppStyles.xSmall.bold),
+                    label: Text(SharhStrings.deleteBtn(isArabic), style: AppStyles.xSmall.bold),
                   )
                 else
                   ElevatedButton.icon(
                     onPressed: () => _downloadBook(context, config),
                     style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
                       padding: EdgeInsets.symmetric(
                         horizontal: AppSizes.mediumSpace + 2,
                         vertical: AppSizes.smallSpace,
                       ),
                       minimumSize: const Size(44, 40),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppSizes.smallBorderRadius),
+                      ),
                     ),
-                    icon: const Icon(Icons.download_rounded, size: 18),
-                    label: Text(isArabic ? 'تحميل' : 'Download', style: AppStyles.xSmall.bold),
+                    icon: const Icon(Icons.download_rounded, size: 18, color: Colors.white),
+                    label: Text(
+                      SharhStrings.downloadBtn(isArabic),
+                      style: AppStyles.xSmall.bold.copyWith(color: Colors.white),
+                    ),
                   ),
               ],
             ),

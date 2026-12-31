@@ -5,7 +5,7 @@ import 'package:hadith_books/src/app_router.dart';
 
 import '../../../../features.dart';
 
-class SearchedHadithViewPage extends StatelessWidget {
+class SearchedHadithViewPage extends StatefulWidget {
   const SearchedHadithViewPage({
     super.key,
     required this.hadith,
@@ -18,10 +18,35 @@ class SearchedHadithViewPage extends StatelessWidget {
   final List<String>? highlightTerms;
 
   @override
+  State<SearchedHadithViewPage> createState() => _SearchedHadithViewPageState();
+}
+
+class _SearchedHadithViewPageState extends State<SearchedHadithViewPage> {
+  late Future<HadithBookFullModel> _overviewFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _overviewFuture = _fetchOverview();
+  }
+
+  @override
+  void didUpdateWidget(covariant SearchedHadithViewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.hadith.bookId != widget.hadith.bookId) {
+      _overviewFuture = _fetchOverview();
+    }
+  }
+
+  Future<HadithBookFullModel> _fetchOverview() {
+    final bookEnum = HadithBooksEnum.fromBookId(widget.hadith.bookId) ?? HadithBooksEnum.bukhari;
+    return context.read<HadithHomeCubit>().getBookOverview(bookEnum);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isArabic = context.isArabicLang;
     final colors = context.themeColors;
-    final bookEnum = HadithBooksEnum.fromBookId(hadith.bookId) ?? HadithBooksEnum.bukhari;
 
     return Scaffold(
       body: SafeArea(
@@ -29,11 +54,11 @@ class SearchedHadithViewPage extends StatelessWidget {
           children: [
             HomePageAppbarListTile(
               showBackIcon: true,
-              bookId: hadith.bookId,
+              bookId: widget.hadith.bookId,
             ),
             Expanded(
               child: FutureBuilder<HadithBookFullModel>(
-                future: context.read<HadithHomeCubit>().getBookOverview(bookEnum),
+                future: _overviewFuture,
                 builder: (BuildContext context, AsyncSnapshot<HadithBookFullModel> snapshot) {
                   if (snapshot.connectionState != ConnectionState.done || !snapshot.hasData) {
                     return HadithCardItem.tempData(isPageView: true);
@@ -41,24 +66,19 @@ class SearchedHadithViewPage extends StatelessWidget {
                   final bookShell = snapshot.data!.hadithBook;
                   return HadithCardItem(
                     index: -1,
-                    hadith: hadith,
+                    hadith: widget.hadith,
                     hadithBookEntity: bookShell,
                     showBookTitle: true,
                     isPageView: true,
-                    searchText: searchText,
-                    highlightTerms: highlightTerms,
+                    searchText: widget.searchText,
+                    highlightTerms: widget.highlightTerms,
                     isSearchedItemView: true,
                   );
                 },
               ),
             ),
             Container(
-              padding: EdgeInsets.fromLTRB(
-                AppSizes.screenPadding,
-                AppSizes.smallSpace,
-                AppSizes.screenPadding,
-                AppSizes.smallSpace + 4,
-              ),
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
               decoration: BoxDecoration(
                 color: colors.surface,
                 border: Border(
@@ -77,8 +97,8 @@ class SearchedHadithViewPage extends StatelessWidget {
                   onPressed: () => NavigatorHelper.pushNamed(
                     AppRoutes.hadithsViewPage,
                     arguments: {
-                      'bookId': '${hadith.bookId}',
-                      'hadithId': '${hadith.id}',
+                      'bookId': '${widget.hadith.bookId}',
+                      'hadithId': '${widget.hadith.id}',
                     },
                   ),
                   icon: const Icon(Icons.menu_book_rounded, size: 18),

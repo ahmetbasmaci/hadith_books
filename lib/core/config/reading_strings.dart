@@ -74,4 +74,165 @@ class ReadingStrings {
 
   static String babLabel(bool isArabic) =>
       isArabic ? 'الباب' : 'Sub-chapter';
+
+  // Chapters & Reading view UI
+  static String chaptersButtonLabel(bool isArabic) =>
+      isArabic ? 'الأبواب' : 'Chapters';
+
+  static String chaptersIndexTitle(bool isArabic) =>
+      isArabic ? 'فهرس أبواب الكتاب' : 'Book Chapters';
+
+  static String filterChaptersHint(bool isArabic) => isArabic
+      ? 'ابحث في الأبواب برقم الباب أو اسمه...'
+      : 'Search chapters by name or number...';
+
+  static String noMatchingChapters(bool isArabic) =>
+      isArabic ? 'لا توجد أبواب مطابقة لبحثك' : 'No matching chapters found';
+
+  static String chapterHadithRange(int first, int last, bool isArabic) =>
+      isArabic ? 'الأحاديث #$first - #$last' : 'Hadiths #$first - #$last';
+
+  static String bookAndImamLink(bool isArabic) =>
+      isArabic ? 'تعريف الكتاب وترجمة الإمام' : 'Book & Imam Info';
+
+  static String jumpToHadithTitle(bool isArabic) =>
+      isArabic ? 'انتقال إلى رقم الحديث' : 'Jump to Hadith #';
+
+  static String jumpToHadithHint(int max, bool isArabic) =>
+      isArabic ? 'أدخل رقم الحديث (1 - $max)' : 'Enter hadith number (1 - $max)';
+
+  static String cancelLabel(bool isArabic) => isArabic ? 'إلغاء' : 'Cancel';
+
+  static String goLabel(bool isArabic) => isArabic ? 'انتقال' : 'Go';
+
+  // Split Sharh pane strings
+  static String noSharhForHadith(bool isArabic) => isArabic
+      ? 'لا يتوفر شرح مسجّل لهذا الحديث في هذا الكتاب'
+      : 'No recorded commentary for this hadith';
+
+  static String downloadSharhPrompt(String sizeMb, bool isArabic) => isArabic
+      ? 'الشرح غير محمّل — حمّله مرة واحدة للقراءة بلا إنترنت ($sizeMb MB)'
+      : 'Commentary not downloaded — download once for offline reading ($sizeMb MB)';
+
+  static String downloadSharhBtn(bool isArabic) =>
+      isArabic ? 'تحميل الشرح' : 'Download';
+
+  static String downloadingSharh(int pct, bool isArabic) =>
+      isArabic ? 'جاري التحميل... $pct%' : 'Downloading... $pct%';
+
+  static String indexingSharh(bool isArabic) =>
+      isArabic ? 'جاري فهرسة الشرح...' : 'Indexing commentary...';
+
+  static String downloadFailedMsg(bool isArabic) => isArabic
+      ? 'تعذّر التحميل، تأكد من الاتصال بالإنترنت'
+      : 'Download failed. Check your connection.';
+
+  static String manageSharhLabel(bool isArabic) =>
+      isArabic ? 'إدارة الشروح' : 'Manage';
+
+  static String copySharhTooltip(bool isArabic) =>
+      isArabic ? 'نسخ الشرح' : 'Copy Commentary';
+
+  static String shareSharhTooltip(bool isArabic) =>
+      isArabic ? 'مشاركة الشرح' : 'Share Commentary';
+
+  static String expandSharhTooltip(bool isArabic) =>
+      isArabic ? 'توسيع الشرح' : 'Expand Commentary';
+
+  static String collapseSharhTooltip(bool isArabic) =>
+      isArabic ? 'تصغير الشرح' : 'Collapse Commentary';
+
+  static String sanadTooltip(bool isHidden, bool isArabic) =>
+      isHidden ? showSanad(isArabic) : hideSanad(isArabic);
+
+  // Imam & Book overview strings
+  static String bornHijri(int year, bool isArabic) =>
+      isArabic ? 'وُلد $year هـ' : 'Born $year AH';
+
+  static String diedHijri(int year, bool isArabic) =>
+      isArabic ? 'توفي $year هـ' : 'Died $year AH';
+
+  static String birthLabel(bool isArabic) => isArabic ? 'الميلاد' : 'Born';
+
+  static String deathLabel(bool isArabic) => isArabic ? 'الوفاة' : 'Died';
+
+  static String ageLabel(bool isArabic) => isArabic ? 'العمر' : 'Lifespan';
+
+  static String hijriYearValue(int year, bool isArabic) =>
+      isArabic ? '$year هـ' : '$year AH';
+
+  static String ageYearsValue(int years, bool isArabic) =>
+      isArabic ? '$years سنة هجرية' : '$years AH yrs';
+
+  static String lifespanHijri(int birth, int death, bool isArabic) =>
+      isArabic ? '$birth – $death هـ' : '$birth – $death AH';
+
+  static String openBookAction(bool isArabic) =>
+      isArabic ? 'قراءة الكتاب' : 'Read Book';
+
+  static String continueBookAction(int hadithId, bool isArabic) =>
+      isArabic ? 'متابعة القراءة (#$hadithId)' : 'Continue Reading (#$hadithId)';
+
+  static String aboutBookSection(bool isArabic) =>
+      isArabic ? 'نبذة عن الكتاب' : 'About the Book';
+
+  static String gradingSummarySection(bool isArabic) =>
+      isArabic ? 'منهج الحكم والتخريج' : 'Grading & Authenticity';
+
+  static String imamBioSection(bool isArabic) =>
+      isArabic ? 'سيرة الإمام' : 'Biography of the Imam';
+
+  static String shareBookInfoTooltip(bool isArabic) =>
+      isArabic ? 'مشاركة تعريف الكتاب' : 'Share Book Info';
+
+  // Reading Options Bottom Sheet & Smooth Navigation
+  static String readingOptionsTitle(bool isArabic) =>
+      isArabic ? 'خيارات القراءة' : 'Reading Options';
+
+  static String fontSizeLabel(bool isArabic) =>
+      isArabic ? 'حجم الخط' : 'Font Size';
+
+  static String fontStyleLabel(bool isArabic) =>
+      isArabic ? 'نوع الخط' : 'Font Family';
+
+  static String viewModeLabel(bool isArabic) =>
+      isArabic ? 'طريقة العرض' : 'View Mode';
+
+  static String previousHadithTooltip(bool isArabic) =>
+      isArabic ? 'الحديث السابق' : 'Previous Hadith';
+
+  static String nextHadithTooltip(bool isArabic) =>
+      isArabic ? 'الحديث التالي' : 'Next Hadith';
+
+  static String dragToResizeHint(bool isArabic) => isArabic
+      ? 'اسحب لتغيير الحجم أو انقر مرتين للعودة للنصف'
+      : 'Drag to resize or double-tap to reset';
+
+  static String loadBookFailedTitle(bool isArabic) =>
+      isArabic ? 'تعذّر تحميل الكتاب' : 'Could not load book';
+
+  static String loadBookFailedSubtitle(bool isArabic) => isArabic
+      ? 'حدث خطأ غير متوقع أثناء فتح الكتاب، يرجى المحاولة مجدداً'
+      : 'An unexpected error occurred while opening the book. Please try again.';
+
+  static String retryLabel(bool isArabic) =>
+      isArabic ? 'إعادة المحاولة' : 'Try Again';
+
+  static String authenticOnlyFilter(bool isArabic) =>
+      isArabic ? 'صحيح وحسن فقط' : 'Authentic Only';
+
+  static String jumpToSharh(bool isArabic) =>
+      isArabic ? 'الشرح' : 'Sharh';
+
+  static String backToHadith(bool isArabic) =>
+      isArabic ? 'الحديث' : 'Hadith';
+
+  static String backToTopOfHadith(bool isArabic) =>
+      isArabic ? 'العودة إلى نص الحديث' : 'Back to Hadith';
+
+  static String babsShort(int count, bool isArabic) =>
+      isArabic ? '$count باب' : '$count sub-ch.';
+
+  static String openChapterStart(bool isArabic) =>
+      isArabic ? 'بداية الكتاب' : 'Start of Book';
 }

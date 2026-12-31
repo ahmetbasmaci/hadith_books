@@ -34,7 +34,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 12),
           SettingsCategoryCard(
             icon: Icons.chrome_reader_mode_outlined,
-            iconColor: colors.gradeSahih,
+            iconColor: colors.primary,
             title: SettingsStrings.readingTitle(isArabic),
             subtitle: SettingsStrings.readingSubtitle(isArabic),
             onTap: () => NavigatorHelper.pushNamed(AppRoutes.settingsReadingPage),
@@ -42,15 +42,15 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 12),
           SettingsCategoryCard(
             icon: Icons.verified_user_outlined,
-            iconColor: colors.secondary,
+            iconColor: colors.primary,
             title: SettingsStrings.scholarlyTitle(isArabic),
             subtitle: SettingsStrings.scholarlySubtitle(isArabic),
             onTap: () => NavigatorHelper.pushNamed(AppRoutes.settingsScholarlyPage),
           ),
           const SizedBox(height: 12),
           SettingsCategoryCard(
-            icon: Icons.notifications_active_outlined,
-            iconColor: colors.warning,
+            icon: Icons.notifications_none_rounded,
+            iconColor: colors.primary,
             title: SettingsStrings.notificationsTitle(isArabic),
             subtitle: SettingsStrings.notificationsSubtitle(isArabic),
             onTap: () => NavigatorHelper.pushNamed(AppRoutes.settingsNotificationsPage),
@@ -58,7 +58,7 @@ class SettingsPage extends StatelessWidget {
           const SizedBox(height: 12),
           SettingsCategoryCard(
             icon: Icons.privacy_tip_outlined,
-            iconColor: colors.natural,
+            iconColor: colors.primary,
             title: SettingsStrings.privacyPolicyTitle(isArabic),
             subtitle: SettingsStrings.privacyPolicySubtitle(isArabic),
             trailingIcon: Icons.open_in_new_rounded,

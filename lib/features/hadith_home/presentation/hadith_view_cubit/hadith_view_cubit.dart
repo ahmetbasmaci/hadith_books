@@ -22,7 +22,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
   final ItemPositionsListener chapterItemPositionsListener = ItemPositionsListener.create();
   final PageController hadithPageViewController = PageController();
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
-  final TextEditingController hadithPageTexyEditCtr = TextEditingController();
 
   Timer? _saveDebounceTimer;
   int _lastSavedHadithId = -1;
@@ -92,8 +91,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
     final bookEnum = _activeBookEnum ??
         HadithBooksEnum.values.firstWhere((x) => x.bookId == hadithBookEntity.id);
-
-    hadithPageTexyEditCtr.text = '${index + 1}';
 
     final hadith = hadithBookEntity.hadiths[index];
     final nextChapterId = hadith.chapterId;
@@ -165,7 +162,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
     final safeLocalIndex = localIndex >= 0 ? localIndex : 0;
 
     _lastSavedHadithId = targetHadith.id;
-    hadithPageTexyEditCtr.text = '${globalIndex + 1}';
 
     emit(
       current.copyWith(
@@ -216,7 +212,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
 
     if (firstHadith != null) {
       _lastSavedHadithId = firstHadith.id;
-      hadithPageTexyEditCtr.text = '${safeGlobalIdx + 1}';
       _scheduleSaveHadithProgress(
         bookEnum,
         hadithId: firstHadith.id,
@@ -233,19 +228,23 @@ class HadithViewCubit extends Cubit<HadithViewState> {
     );
 
     if (isClickedFromDrawer) {
-      NavigatorHelper.pop();
+      scaffoldKey.currentState?.closeEndDrawer();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (isClosed) return;
-        // Cards Mode uses chapter-local index (0 = top of the selected chapter!)
         if (hadithItemScrollController.isAttached) {
           hadithItemScrollController.jumpTo(index: 0);
         }
-        // PageView Mode uses global book index
         if (hadithPageViewController.hasClients) {
           hadithPageViewController.jumpToPage(safeGlobalIdx);
         }
       });
     }
+  }
+
+  /// Closes the Chapters EndDrawer and jumps directly to the selected sub-bab's first hadith.
+  void jumpToHadithFromDrawer(int hadithId) {
+    scaffoldKey.currentState?.closeEndDrawer();
+    jumpToHadithNumber(hadithId);
   }
 
   Future<void> updateBookEntityToUi(
@@ -281,7 +280,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
       final safeLocalIdx = localIdx >= 0 ? localIdx : 0;
 
       _lastSavedHadithId = targetHadith.id;
-      hadithPageTexyEditCtr.text = '${globalIndex + 1}';
 
       emit(
         HadithViewLoaded(
@@ -323,7 +321,6 @@ class HadithViewCubit extends Cubit<HadithViewState> {
   Future<void> close() {
     _saveDebounceTimer?.cancel();
     hadithPageViewController.dispose();
-    hadithPageTexyEditCtr.dispose();
     return super.close();
   }
 }

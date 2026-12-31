@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core.dart';
 
@@ -29,16 +30,20 @@ class _CopyButtonState extends State<CopyButton> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final neutral = colors.onBackground.withValues(alpha: 0.68);
     return AnimatedIconParent(
-      color: context.themeColors.copyBtn,
+      color: isCopyed ? colors.success : neutral,
+      isActive: isCopyed,
       child: isCopyed
-          ? (AppIcons.copyFillIcon(key: const ValueKey('key1'), color: context.themeColors.copyBtn))
-          : (AppIcons.copyIcon(key: const ValueKey('key2'), color: context.themeColors.copyBtn)),
+          ? AppIcons.copyFillIcon(key: const ValueKey('key1'), color: colors.success)
+          : AppIcons.copyIcon(key: const ValueKey('key2'), color: neutral),
       onPressed: () => copyPressed(),
     );
   }
 
   Future<void> copyPressed() async {
+    HapticFeedback.lightImpact();
     if (mounted) {
       _animationController.forward();
     }

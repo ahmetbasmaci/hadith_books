@@ -80,7 +80,8 @@ class SearchBookFilterBar extends StatelessWidget {
             itemBuilder: (context, index) {
               if (hasAuthenticToggle && index == 0) {
                 return _FilterActionChip(
-                  label: isArabic ? 'صحيح وحسن فقط' : 'Authentic Only',
+                  label: ReadingStrings.authenticOnlyFilter(isArabic),
+                  icon: Icons.verified_outlined,
                   isActive: onlyAuthentic,
                   onTap: onToggleAuthenticOnly!,
                 );
@@ -141,11 +142,13 @@ class _FilterActionChip extends StatelessWidget {
     required this.label,
     required this.isActive,
     required this.onTap,
+    this.icon = Icons.tune_rounded,
   });
 
   final String label;
   final bool isActive;
   final VoidCallback onTap;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +174,7 @@ class _FilterActionChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.tune_rounded, size: 16, color: fgColor),
+              Icon(icon, size: 16, color: fgColor),
               SizedBox(width: AppSizes.xsmallSpace),
               Text(
                 label,

@@ -16,6 +16,7 @@ class AppStorageKeys {
   static const String hideSanad = 'hideSanad';
   static const String colorizeHadithText = 'colorizeHadithText';
   static const String showGharibHighlights = 'showGharibHighlights';
+  static const String splitSharhRatio = 'splitSharhRatio';
   static const String lastOpenedBookName = 'lastOpenedBookName';
   static const String dailyGoalTarget = 'dailyGoalTarget';
   static const String dailyReadDate = 'dailyReadDate';

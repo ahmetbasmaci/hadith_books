@@ -4,10 +4,23 @@ import 'package:hadith_books/core/core.dart';
 
 import '../../../features.dart';
 
-class FavoriteBody extends StatelessWidget {
+class FavoriteBody extends StatefulWidget {
   const FavoriteBody({super.key, required this.hadithBookEntities});
 
   final List<HadithBookEntity> hadithBookEntities;
+
+  @override
+  State<FavoriteBody> createState() => _FavoriteBodyState();
+}
+
+class _FavoriteBodyState extends State<FavoriteBody> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +62,7 @@ class FavoriteBody extends StatelessWidget {
 
   Widget _buildFavoritesList(BuildContext context, FavoriteFoldersState foldersState) {
     final isArabic = context.isArabicLang;
-    final allHadiths = hadithBookEntities.expand((e) => e.hadiths).toList();
+    final allHadiths = widget.hadithBookEntities.expand((e) => e.hadiths).toList();
     final filterId = foldersState.selectedFolderId;
 
     final filtered = filterId == null
@@ -80,16 +93,16 @@ class FavoriteBody extends StatelessWidget {
     }
 
     return AppScrollbar(
-      controller: context.read<SettingsCubit>().scrollController,
+      controller: _scrollController,
       child: ListView.builder(
-        controller: context.read<SettingsCubit>().scrollController,
+        controller: _scrollController,
         key: context.read<FavoriteCubit>().listKey,
         itemCount: filtered.length,
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.only(top: 6, bottom: 20),
         itemBuilder: (context, i) {
           final hadith = filtered[i];
-          final bookEntity = hadithBookEntities.firstWhere((e) => e.id == hadith.bookId);
+          final bookEntity = widget.hadithBookEntities.firstWhere((e) => e.id == hadith.bookId);
           return HadithCardItem(
             index: i,
             hadith: hadith,
@@ -97,7 +110,6 @@ class FavoriteBody extends StatelessWidget {
             showBookTitle: true,
             showFolderAction: true,
             afterFavoritePressed: (isFavorite) {
-              context.read<FavoriteCubit>().removeItemFromList(hadith);
               context.read<FavoriteFoldersCubit>().loadFolders();
             },
             isPageView: false,

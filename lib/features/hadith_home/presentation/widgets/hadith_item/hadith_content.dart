@@ -1,4 +1,4 @@
-import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +42,15 @@ class HadithContentState extends State<HadithContent> {
   final List<TapGestureRecognizer> _recognizers = [];
   bool _isExpanded = false;
 
+  @override
+  void initState() {
+    super.initState();
+    final gharib = InjectionManager.instance.gharibHadithService;
+    if (!gharib.isLoaded) {
+      unawaited(gharib.ensureLoaded());
+    }
+  }
+
   void _disposeRecognizers() {
     for (final r in _recognizers) {
       r.dispose();
@@ -75,23 +84,28 @@ class HadithContentState extends State<HadithContent> {
           builder: (context, expandState) {
             return BlocBuilder<ReadingPreferencesCubit, ReadingPreferencesState>(
               builder: (context, readingPrefs) {
-                final isArabic = widget.forceArabicParsing || context.isArabicLang;
-                final cleaned = _processContent(widget.content);
-                final effectiveTerms =
-                    widget.highlightTerms != null && widget.highlightTerms!.isNotEmpty
-                        ? widget.highlightTerms!
-                        : widget.searchText.split(' ');
-                final words = effectiveTerms.where((e) => e.trim().isNotEmpty).toList();
+                return ValueListenableBuilder<bool>(
+                  valueListenable: InjectionManager.instance.gharibHadithService.loadedListenable,
+                  builder: (context, _, __) {
+                    final isArabic = widget.forceArabicParsing || context.isArabicLang;
+                    final cleaned = _processContent(widget.content);
+                    final effectiveTerms =
+                        widget.highlightTerms != null && widget.highlightTerms!.isNotEmpty
+                            ? widget.highlightTerms!
+                            : widget.searchText.split(' ');
+                    final words = effectiveTerms.where((e) => e.trim().isNotEmpty).toList();
 
-                return _contentTextWidget(
-                  context: context,
-                  content: cleaned,
-                  constraints: constraints,
-                  normalTextStyle: normalTextStyle,
-                  words: words,
-                  isArabic: isArabic,
-                  readingPrefs: readingPrefs,
-                  isExpandedAllTexts: expandState.isTextsExpanded,
+                    return _contentTextWidget(
+                      context: context,
+                      content: cleaned,
+                      constraints: constraints,
+                      normalTextStyle: normalTextStyle,
+                      words: words,
+                      isArabic: isArabic,
+                      readingPrefs: readingPrefs,
+                      isExpandedAllTexts: expandState.isTextsExpanded,
+                    );
+                  },
                 );
               },
             );
@@ -132,6 +146,9 @@ class HadithContentState extends State<HadithContent> {
     );
 
     final showAll = _isExpanded || isExpandedAllTexts || widget.isPageView;
+    final matchedGharib = <GharibWordEntry>[];
+    final seenGharib = <String>{};
+
     _disposeRecognizers();
     final textSpans = _buildSpans(
       context: context,
@@ -143,13 +160,22 @@ class HadithContentState extends State<HadithContent> {
       readingPrefs: readingPrefs,
       maxWidth: constraints.maxWidth,
       showAll: showAll,
+      matchedGharib: matchedGharib,
+      seenGharib: seenGharib,
     );
 
     final readMoreTextColor =
         _isExpanded || isExpandedAllTexts ? context.themeColors.error : context.themeColors.secondary;
 
+    final richText = Text.rich(
+      TextSpan(children: textSpans),
+      textAlign: TextAlign.justify,
+      maxLines: widget.useReadMoreProp ? (showAll ? null : widget.maxLinesCount) : null,
+      overflow: widget.useReadMoreProp && !showAll ? TextOverflow.ellipsis : TextOverflow.visible,
+    );
+
     return AnimatedSize(
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 220),
       curve: Curves.easeInOut,
       child: DefaultTextStyle(
         textAlign: TextAlign.justify,
@@ -157,34 +183,33 @@ class HadithContentState extends State<HadithContent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            widget.useSelectible
-                ? SelectableText.rich(
-                    TextSpan(children: textSpans),
-                    selectionHeightStyle: BoxHeightStyle.max,
-                    scrollPhysics: const NeverScrollableScrollPhysics(),
-                    textAlign: TextAlign.justify,
-                    maxLines: widget.useReadMoreProp ? (showAll ? null : widget.maxLinesCount) : null,
-                    minLines: 1,
-                  )
-                : Text.rich(
-                    TextSpan(children: textSpans),
-                    textAlign: TextAlign.justify,
-                  ),
+            // SelectionArea preserves native long-press selection WITHOUT swallowing TapGestureRecognizer taps.
+            widget.useSelectible ? SelectionArea(child: richText) : richText,
+            if (widget.isPageView &&
+                isArabic &&
+                words.isEmpty &&
+                readingPrefs.showGharibHighlights &&
+                matchedGharib.isNotEmpty)
+              _GharibChipsStrip(entries: matchedGharib),
             if (widget.useReadMoreProp && isExceedsMaxLines && !isExpandedAllTexts)
               Padding(
                 padding: EdgeInsets.only(top: AppSizes.xsmallSpace),
                 child: InkWell(
                   onTap: _toggleExpand,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        _isExpanded ? AppStrings.of(context).readLess : AppStrings.of(context).readMore,
-                        style: normalTextStyle.copyWith(color: readMoreTextColor),
-                      ),
-                      HorizontalSpace.small(),
-                      _isExpanded ? AppIcons.arrowUp(readMoreTextColor) : AppIcons.arrowDown(readMoreTextColor),
-                    ],
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          _isExpanded ? AppStrings.of(context).readLess : AppStrings.of(context).readMore,
+                          style: AppStyles.small.bold.copyWith(color: readMoreTextColor),
+                        ),
+                        HorizontalSpace.small(),
+                        _isExpanded ? AppIcons.arrowUp(readMoreTextColor) : AppIcons.arrowDown(readMoreTextColor),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -198,6 +223,8 @@ class HadithContentState extends State<HadithContent> {
     required BuildContext context,
     required String segText,
     required TextStyle segStyle,
+    required List<GharibWordEntry> matchedGharib,
+    required Set<String> seenGharib,
   }) {
     final gharibService = InjectionManager.instance.gharibHadithService;
     if (!gharibService.isLoaded) {
@@ -222,6 +249,9 @@ class HadithContentState extends State<HadithContent> {
       final entry = token.length >= 3 ? gharibService.lookupWord(token) : null;
       if (entry != null) {
         flushPlain();
+        if (seenGharib.add(entry.wordNorm)) {
+          matchedGharib.add(entry);
+        }
         final recognizer = TapGestureRecognizer()
           ..onTap = () => GharibWordSheet.show(context, entry);
         _recognizers.add(recognizer);
@@ -229,9 +259,10 @@ class HadithContentState extends State<HadithContent> {
           TextSpan(
             text: token,
             style: segStyle.copyWith(
+              backgroundColor: colors.secondary.withValues(alpha: context.isDark ? 0.22 : 0.14),
               decoration: TextDecoration.underline,
               decorationStyle: TextDecorationStyle.dotted,
-              decorationColor: colors.secondary.withValues(alpha: 0.72),
+              decorationColor: colors.secondary,
               decorationThickness: 1.8,
             ),
             recognizer: recognizer,
@@ -260,6 +291,8 @@ class HadithContentState extends State<HadithContent> {
     required ReadingPreferencesState readingPrefs,
     required double maxWidth,
     required bool showAll,
+    required List<GharibWordEntry> matchedGharib,
+    required Set<String> seenGharib,
   }) {
     final colors = context.themeColors;
 
@@ -336,6 +369,8 @@ class HadithContentState extends State<HadithContent> {
               context: context,
               segText: segText,
               segStyle: segStyle,
+              matchedGharib: matchedGharib,
+              seenGharib: seenGharib,
             ),
           );
         } else {
@@ -371,5 +406,74 @@ class HadithContentState extends State<HadithContent> {
       maxLines: widget.maxLinesCount,
       textDirection: context.isArabicLang ? TextDirection.rtl : TextDirection.ltr,
     )..layout(maxWidth: constraints.maxWidth);
+  }
+}
+
+class _GharibChipsStrip extends StatelessWidget {
+  const _GharibChipsStrip({required this.entries});
+
+  final List<GharibWordEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final isArabic = context.isArabicLang;
+    final colors = context.themeColors;
+    final isDark = context.isDark;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.menu_book_outlined, size: 14, color: colors.secondary),
+              const SizedBox(width: 5),
+              Text(
+                '${GharibStrings.wordsInHadithLabel(isArabic)} • ${GharibStrings.tapHint(isArabic)}',
+                style: AppStyles.xSmall.copyWith(
+                  color: colors.natural,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final entry in entries)
+                Material(
+                  color: colors.secondary.withValues(alpha: isDark ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(999),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => GharibWordSheet.show(context, entry),
+                    borderRadius: BorderRadius.circular(999),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: colors.secondary.withValues(alpha: isDark ? 0.35 : 0.28),
+                          width: 0.75,
+                        ),
+                      ),
+                      child: Text(
+                        entry.displayWord,
+                        style: AppStyles.xSmall.bold.copyWith(
+                          color: colors.secondary,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }

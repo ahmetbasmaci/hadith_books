@@ -25,7 +25,7 @@ class _HadithHomePageState extends State<HadithHomePage> {
               alignment: Alignment.topCenter,
               child: BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
                 builder: (context, state) {
-                  return HomePageAppbarListTile(showBackIcon: false);
+                  return const HomePageAppbarListTile(showBackIcon: false);
                 },
               ),
             ),
@@ -33,7 +33,7 @@ class _HadithHomePageState extends State<HadithHomePage> {
           ],
         ),
       ),
-      bottomNavigationBar: HomePageBottomNavigationBar(),
+      bottomNavigationBar: const HomePageBottomNavigationBar(),
     );
   }
 
@@ -51,7 +51,11 @@ class _HadithHomePageState extends State<HadithHomePage> {
         ),
         child: BlocBuilder<HomePageScreensCubit, HomePageScreensState>(
           builder: (context, state) {
-            return context.read<HomePageScreensCubit>().getSelectedScreenModel.screen;
+            final cubit = context.read<HomePageScreensCubit>();
+            return IndexedStack(
+              index: state.selectedScreen.index,
+              children: cubit.getAllScreensModels.map((m) => m.screen).toList(growable: false),
+            );
           },
         ),
       ),
